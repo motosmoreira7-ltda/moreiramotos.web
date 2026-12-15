@@ -18,6 +18,7 @@ import {
   X,
   History,
   LogOut,
+  Calculator,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -67,6 +68,7 @@ export const methods = [
 ];
 const navigation = [
   ["", "Visão geral", LayoutDashboard],
+  ["simulador", "Simulador comercial", Calculator],
   ["estoque", "Estoque", Bike],
   ["negociacoes", "Negociações", Handshake],
   ["vendas", "Vendas e trocas", Receipt],

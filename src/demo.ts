@@ -1,4 +1,4 @@
-import type { State, Bike } from "./domain";
+import type { State, Bike, PaymentSettings } from "./domain";
 import { today } from "./domain";
 export const emptyBike: Omit<Bike, "id"> = {
   brand: "",
@@ -19,6 +19,12 @@ export const emptyBike: Omit<Bike, "id"> = {
   features: "",
   photos: [],
   created: today(),
+};
+export const emptyPaymentSettings: PaymentSettings = {
+  pix: { enabled: false, discountCents: 0, note: "" },
+  cash: { enabled: false, discountCents: 0, note: "" },
+  card: { enabled: false, minEntryCents: 0, rules: [], note: "" },
+  financing: { enabled: false, minEntryCents: 0, terms: [], note: "" },
 };
 export function initialState(): State {
   return {
@@ -99,6 +105,8 @@ export function initialState(): State {
         "Sua próxima história começa sobre duas rodas. Conheça as motocicletas e converse com a equipe da Moreira Motos para encontrar a opção que combina com você.",
       logo: "",
       lowStock: 1,
+        payment: emptyPaymentSettings,
     },
+      simulations: [],
   };
 }

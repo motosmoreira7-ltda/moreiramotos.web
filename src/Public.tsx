@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   RefreshCw,
   MessageCircle,
+  Calculator,
   Instagram,
   MapPin,
   Clock,
@@ -25,6 +26,7 @@ import {
 import { useStore } from "./store";
 import { available, money, promotionalPrice, slug, whatsapp } from "./domain";
 import { Brand, WhatsApp, BikeCard, BikePhoto, Empty } from "./ui";
+import { SimulationPanel } from "./Simulation";
 export function PublicLayout() {
   const [open, setOpen] = useState(false);
   const { state } = useStore();
@@ -463,6 +465,7 @@ export function Detail() {
   const { slug: route } = useParams();
   const b = state.bikes.find((b) => slug(b) === route && available(b));
   const [photo, setPhoto] = useState(0);
+  const [simulationOpen, setSimulationOpen] = useState(false);
   if (!b)
     return (
       <section className="section">
@@ -532,6 +535,9 @@ export function Detail() {
           <Link to="/troca" className="button outline full">
             Quero avaliar minha troca <RefreshCw size={18} />
           </Link>
+            <button className="button outline full" onClick={() => setSimulationOpen(true)}>
+              <Calculator size={18} /> Simular condições de compra
+            </button>
           <dl className="spec-grid">
             {[
               ["Ano/modelo", `${b.manufacture}/${b.year}`],
@@ -570,6 +576,7 @@ export function Detail() {
             <BikeCard key={b.id} bike={b} />
           ))}
       </div>
+      {simulationOpen && <SimulationPanel bike={b} onClose={() => setSimulationOpen(false)} />}
     </section>
   );
 }

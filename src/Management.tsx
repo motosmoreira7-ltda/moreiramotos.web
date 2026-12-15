@@ -12,6 +12,7 @@ import { useStore } from "./store";
 import { PageTitle, Empty, Badge } from "./ui";
 import { OwnerOnly, Metric, methods } from "./Admin";
 import { day, metrics, money, reportSales, today, uid } from "./domain";
+import { validatePaymentSettings } from "./simulation";
 const buildReport: typeof import("./report").buildReport = (...args) =>
   import("./report").then((m) => m.buildReport(...args));
 export function Reports() {
@@ -557,6 +558,7 @@ export function Configuration() {
         </label>
         <button className="button">Salvar configurações na revisão</button>
       </form>
+      <PaymentSettingsPanel />
       <div className="panel">
         <h2>Reiniciar demonstração</h2>
         <p>Descarta somente as alterações em memória desta sessão.</p>
@@ -586,6 +588,12 @@ export function Configuration() {
       </div>
     </OwnerOnly>
   );
+}
+function PaymentSettingsPanel() {
+  const { state, change, notify } = useStore();
+  const payment = state.settings.payment;
+  const [draft, setDraft] = useState(JSON.stringify(payment, null, 2));
+  return <section className="panel payment-settings"><h2>Condições de pagamento</h2><p>Configure somente parâmetros comerciais aprovados pela Moreira Motos. Nenhuma taxa ou desconto é preenchido automaticamente.</p><p className="caption">Formato avançado da revisão: valores monetários em centavos. Exemplo de regra: <code>{`{ "installments": 12, "adjustmentCents": 0 }`}</code>. As regras internas não são enviadas ao catálogo público.</p><textarea aria-label="Configuração de condições de pagamento" value={draft} onChange={(event) => setDraft(event.target.value)} rows={16}/><div className="actions"><button className="button" onClick={() => { try { const next = JSON.parse(draft); validatePaymentSettings(next); change("Condições de pagamento atualizadas", (current) => ({ ...current, settings: { ...current.settings, payment: next } })); } catch (error) { notify(error instanceof Error ? error.message : "JSON de condições inválido."); } }}>Salvar condições</button><span className="caption">Gestor autorizado. Vendedores utilizam as regras, mas não podem alterá-las.</span></div></section>;
 }
 export function AuditLog() {
   const { state } = useStore();

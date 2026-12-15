@@ -56,6 +56,9 @@ const Configuration = React.lazy(() =>
 const AuditLog = React.lazy(() =>
   import("./Management").then((m) => ({ default: m.AuditLog })),
 );
+const InternalSimulator = React.lazy(() =>
+  import("./Simulation").then((m) => ({ default: m.InternalSimulator })),
+);
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/500.css";
 import "@fontsource/barlow/600.css";
@@ -99,6 +102,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               <Route path="acesso" element={<Access />} />
               <Route path="painel" element={<AdminLayout />}>
                 <Route index element={<Dashboard />} />
+                <Route path="simulador" element={<InternalSimulator />} />
                 <Route path="estoque" element={<Stock />} />
                 <Route path="negociacoes" element={<Deals />} />
                 <Route path="vendas" element={<Sales />} />

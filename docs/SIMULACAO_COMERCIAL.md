@@ -1,0 +1,27 @@
+# Simulação comercial
+
+O módulo de simulação está disponível no catálogo público e em `/painel/simulador`.
+As condições são dirigidas por configuração: enquanto uma modalidade estiver
+desabilitada ou sem regra válida, a interface informa que a condição ainda não
+está disponível. Nenhuma taxa, desconto ou parcela é inventada no cliente.
+
+## Estado atual
+
+Este projeto ainda não possui um projeto Supabase conectado. Por isso, a
+configuração permanece no estado demonstrativo local e as simulações internas
+são mantidas apenas durante a sessão. A tela de Configurações permite revisar
+e salvar um JSON de regras, sempre em centavos, sem expor credenciais.
+
+## Modelo para ativação do backend
+
+Quando o Supabase for provisionado, aplique a migration
+[`docs/sql/001_simulacoes_comerciais.sql`](sql/001_simulacoes_comerciais.sql),
+configure as regras aprovadas e conecte o adaptador de persistência. A migration
+não define percentuais ou valores comerciais: todas as modalidades começam
+desabilitadas e sem regras.
+
+As simulações persistidas devem registrar apenas os dados necessários para
+auditoria (usuário, veículo, entrada, método, prazo, resultado e timestamp).
+Políticas RLS restringem leitura e escrita de simulações internas a usuários
+autenticados com perfil autorizado; o cálculo público continua sem exigir
+login e não deve persistir dados pessoais.

@@ -90,6 +90,55 @@ export interface Settings {
   about: string;
   logo: string;
   lowStock: number;
+  payment: PaymentSettings;
+}
+export type PaymentMethod = "pix" | "cash" | "card" | "financing";
+export interface PaymentRule {
+  enabled: boolean;
+  discountCents?: number;
+  note?: string;
+}
+export interface InstallmentRule {
+  installments: number;
+  adjustmentCents: number;
+}
+export interface CardSettings extends PaymentRule {
+  minEntryCents?: number;
+  maxEntryCents?: number;
+  rules: InstallmentRule[];
+}
+export interface FinancingSettings extends PaymentRule {
+  minEntryCents?: number;
+  maxEntryCents?: number;
+  terms: InstallmentRule[];
+}
+export interface PaymentSettings {
+  pix: PaymentRule;
+  cash: PaymentRule;
+  card: CardSettings;
+  financing: FinancingSettings;
+}
+export interface CommercialSimulation {
+  id: string;
+  bikeId: string;
+  actor: string;
+  role: "owner" | "seller";
+  method: PaymentMethod;
+  entryCents: number;
+  installments?: number;
+  result: SimulationResult;
+  createdAt: string;
+}
+export interface SimulationResult {
+  priceCents: number;
+  entryCents: number;
+  financedCents: number;
+  installmentCents?: number;
+  installments?: number;
+  totalCents: number;
+  discountCents: number;
+  note?: string;
+  available: boolean;
 }
 export interface State {
   bikes: Bike[];
@@ -100,6 +149,7 @@ export interface State {
   audit: Audit[];
   acquisitions: Acquisition[];
   settings: Settings;
+  simulations: CommercialSimulation[];
 }
 export const money = (v: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
