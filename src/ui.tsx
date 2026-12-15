@@ -86,7 +86,7 @@ export function BikeCard({ bike }: { bike: Bike }) {
       <Link to={`/motos/${slug(bike)}`} className="bike-photo">
         <BikePhoto bike={bike} />
         <span className="photo-badge">
-          {price < bike.price ? "Oferta ilustrativa" : bike.condition}
+          {price < bike.price ? "Oferta" : bike.condition}
         </span>
       </Link>
       <div className="bike-content">
@@ -102,7 +102,6 @@ export function BikeCard({ bike }: { bike: Bike }) {
           <div>
             {price < bike.price && <del>{money(bike.price)}</del>}
             <strong>{money(price)}</strong>
-            <small>Valor de demonstração</small>
           </div>
           <Link
             className="icon-button"

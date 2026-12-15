@@ -1,4 +1,4 @@
-import type { PaymentSettings } from "./domain";
+import type { Bike, PaymentSettings, Settings } from "./domain";
 import { requireSupabase } from "./lib/supabase";
 
 type PaymentRow = {
@@ -11,6 +11,43 @@ type PaymentRow = {
   max_installments: number | null;
 };
 type CardRuleRow = { payment_setting_id: string; installments: number; adjustment_percent: number };
+
+type CatalogRow = {
+  id: string; brand: string; model: string; version: string;
+  manufacture_year: number; model_year: number; kilometers: number;
+  color: string; engine_cc: number; fuel: string; condition: "new" | "used";
+  asking_price_cents: number; status: string; featured: boolean;
+  description: string; features: string; created_at: string;
+};
+type CatalogImageRow = { motorcycle_id: string; public_url: string | null; storage_path: string; sort_order: number };
+
+export async function loadPublicData(): Promise<{ bikes: Bike[]; settings: Partial<Settings> }> {
+  const client = requireSupabase();
+  const [{ data: catalog, error: catalogError }, { data: images, error: imagesError }, { data: storefront, error: storefrontError }] = await Promise.all([
+    client.from("motorcycle_catalog").select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, status, featured, description, features, created_at"),
+    client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, sort_order").order("sort_order"),
+    client.from("storefront_settings").select("name, whatsapp, instagram, address, hours, about, logo_path, low_stock_threshold").maybeSingle(),
+  ]);
+  if (catalogError) throw catalogError;
+  if (imagesError) throw imagesError;
+  if (storefrontError) throw storefrontError;
+  const imageRows = (images ?? []) as CatalogImageRow[];
+  const statusMap: Record<string, Bike["status"]> = { available: "Disponível", negotiating: "Em negociação", reserved: "Reservado", sold: "Vendido", archived: "Arquivado", unavailable: "Indisponível" };
+  return {
+    bikes: ((catalog ?? []) as CatalogRow[]).map((row) => ({
+      id: row.id, brand: row.brand, model: row.model, version: row.version,
+      year: row.model_year, manufacture: row.manufacture_year, km: row.kilometers,
+      color: row.color, cc: row.engine_cc, fuel: row.fuel,
+      condition: row.condition === "new" ? "Nova" : "Usada",
+      price: Number(row.asking_price_cents) / 100, cost: 0,
+      status: statusMap[row.status] ?? "Indisponível", featured: row.featured,
+      description: row.description, features: row.features,
+      photos: imageRows.filter((image) => image.motorcycle_id === row.id).map((image) => image.public_url ?? image.storage_path),
+      created: row.created_at.slice(0, 10),
+    })),
+    settings: storefront ? { name: storefront.name, whatsapp: storefront.whatsapp, instagram: storefront.instagram, address: storefront.address, hours: storefront.hours, about: storefront.about, logo: storefront.logo_path ?? "", lowStock: storefront.low_stock_threshold } : {},
+  };
+}
 
 export async function loadPaymentSettings(): Promise<PaymentSettings> {
   const client = requireSupabase();
@@ -70,4 +107,15 @@ export async function savePaymentSettings(settings: PaymentSettings, userId: str
     })));
     if (insertError) throw insertError;
   }
+}
+
+export async function saveCompanySettings(settings: Settings, userId: string) {
+  const client = requireSupabase();
+  const { error } = await client.from("company_settings").upsert({
+    singleton_key: "default", name: settings.name, whatsapp: settings.whatsapp,
+    instagram: settings.instagram, address: settings.address, hours: settings.hours,
+    about: settings.about, logo_path: settings.logo || null,
+    low_stock_threshold: settings.lowStock, updated_by: userId,
+  }, { onConflict: "singleton_key" });
+  if (error) throw error;
 }

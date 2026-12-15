@@ -14,7 +14,7 @@ export async function buildReport(
   doc.setFontSize(20);
   doc.text(state.settings.name, 14, 17);
   doc.setFontSize(10);
-  doc.text("Relatório comercial — DEMONSTRAÇÃO", 14, 26);
+  doc.text("Relatório comercial", 14, 26);
   if (state.settings.logo) {
     const img = new Image();
     img.src = state.settings.logo;
@@ -71,7 +71,7 @@ export async function buildReport(
     doc.setFontSize(8);
     doc.setTextColor(90);
     doc.text(
-      "Dados fictícios. Documento de revisão, sem validade comercial.",
+      "Documento gerado a partir dos registros disponíveis no sistema.",
       14,
       283,
     );

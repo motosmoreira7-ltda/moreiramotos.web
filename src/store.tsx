@@ -1,8 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { initialState } from "./demo";
 import { uid, type State } from "./domain";
 import { useAuth } from "./auth";
-import { loadPaymentSettings } from "./supabase-data";
+import { loadPaymentSettings, loadPublicData } from "./supabase-data";
 interface Context {
   state: State;
   change: (action: string, fn: (s: State) => State) => void;
@@ -12,17 +11,29 @@ interface Context {
   notify: (s: string) => void;
 }
 const Store = createContext<Context>(null!);
+function emptyOperationalState(): State {
+  return {
+    bikes: [], deals: [], sales: [], promotions: [], members: [], audit: [], acquisitions: [], simulations: [],
+    settings: {
+      name: "Moreira Motos", whatsapp: "", instagram: "", address: "", hours: "", about: "", logo: "", lowStock: 0,
+      payment: {
+        pix: { enabled: false, discountCents: 0 }, cash: { enabled: false, discountCents: 0 },
+        card: { enabled: false, minEntryCents: 0, rules: [] }, financing: { enabled: false, minEntryCents: 0, terms: [] },
+      },
+    },
+  };
+}
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState(initialState);
+  const [state, setState] = useState(emptyOperationalState);
   const { role: authRole } = useAuth();
   const { isAuthenticated } = useAuth();
   const [notice, notify] = useState("");
   useEffect(() => {
-    if (!isAuthenticated) return;
     let active = true;
-    void loadPaymentSettings()
-      .then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } })))
+    void loadPublicData()
+      .then(({ bikes, settings }) => active && setState((current) => ({ ...current, bikes, settings: { ...current.settings, ...settings } })))
       .catch(() => undefined);
+    if (isAuthenticated) void loadPaymentSettings().then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } }))).catch(() => undefined);
     return () => { active = false; };
   }, [isAuthenticated]);
   function change(action: string, fn: (s: State) => State) {
@@ -47,7 +58,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         state,
         change,
         reset: () => {
-          setState(initialState());
+          setState(emptyOperationalState());
           notify("Alterações locais reiniciadas.");
         },
         role: authRole ?? "seller",

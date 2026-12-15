@@ -10,7 +10,7 @@ import {
 } from "recharts";
 import { useStore } from "./store";
 import { useAuth } from "./auth";
-import { loadPaymentSettings, savePaymentSettings } from "./supabase-data";
+import { loadPaymentSettings, saveCompanySettings, savePaymentSettings } from "./supabase-data";
 import { PageTitle, Empty, Badge } from "./ui";
 import { OwnerOnly, Metric, methods } from "./Admin";
 import { day, metrics, money, promotionalPrice, reportSales, today, uid, type PaymentMethod, type PaymentSettings } from "./domain";
@@ -434,8 +434,10 @@ export function Team() {
 }
 export function Configuration() {
   const { state, change, notify, reset } = useStore();
-  const [logo, setLogo] = useState(state.settings.logo);
+  const { user } = useAuth();
+  const [logo] = useState(state.settings.logo);
   const [resetOpen, setResetOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   return (
     <OwnerOnly>
       <PageTitle
@@ -444,7 +446,7 @@ export function Configuration() {
       />
       <form
         className="panel edit-form"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const d = new FormData(e.currentTarget);
           const instagram = String(d.get("instagram"));
@@ -454,20 +456,15 @@ export function Configuration() {
             notify("Informe uma URL HTTPS válida para o Instagram.");
             return;
           }
-          change("Configurações atualizadas", (s) => ({
-            ...s,
-            settings: {
-              ...s.settings,
-              name: String(d.get("name")),
-              whatsapp: String(d.get("whatsapp")),
-              instagram,
-              address: String(d.get("address")),
-              hours: String(d.get("hours")),
-              about: String(d.get("about")),
-              lowStock: Number(d.get("lowStock")),
-              logo,
-            },
-          }));
+          const nextSettings = { ...state.settings, name: String(d.get("name")), whatsapp: String(d.get("whatsapp")), instagram, address: String(d.get("address")), hours: String(d.get("hours")), about: String(d.get("about")), lowStock: Number(d.get("lowStock")), logo };
+          if (!user) { notify("Sua sessão não está disponível."); return; }
+          try {
+            setSaving(true);
+            await saveCompanySettings(nextSettings, user.id);
+            change("Configurações atualizadas", (s) => ({ ...s, settings: nextSettings }));
+          } catch {
+            notify("Não foi possível salvar as configurações.");
+          } finally { setSaving(false); }
         }}
       >
         <h2>Identidade da loja</h2>
@@ -521,9 +518,7 @@ export function Configuration() {
                 notify("Escolha PNG, JPEG ou WebP com até 5 MB.");
                 return;
               }
-              const r = new FileReader();
-              r.onload = () => setLogo(String(r.result));
-              r.readAsDataURL(f);
+              notify("O Storage da logomarca ainda precisa ser configurado antes do upload.");
             }}
           />
         </label>
@@ -559,7 +554,7 @@ export function Configuration() {
           Texto institucional
           <textarea name="about" defaultValue={state.settings.about} />
         </label>
-        <button className="button">Salvar configurações na revisão</button>
+        <button className="button" disabled={saving}>{saving ? "Salvando…" : "Salvar configurações"}</button>
       </form>
       <PaymentSettingsPanel />
       <div className="panel">

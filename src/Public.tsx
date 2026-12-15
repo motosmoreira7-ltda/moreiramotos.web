@@ -206,8 +206,7 @@ export function Home() {
             ))}
         </div>
         <p className="caption">
-          Estoque de demonstração para aprovação do layout. As fotos reais serão
-          cadastradas por veículo.
+          Consulte as motocicletas disponíveis no estoque atual.
         </p>
       </section>
       <section className="ownership">
@@ -506,8 +505,7 @@ export function Detail() {
             </div>
           )}
           <p className="caption">
-            Unidade de demonstração. Fotos e dados reais serão cadastrados após
-            integração.
+            Foto do veículo a cadastrar.
           </p>
         </div>
         <div>
@@ -720,9 +718,8 @@ export function Privacy() {
     <section className="section editorial">
       <h1>Privacidade</h1>
       <p>
-        Esta versão é destinada à revisão do projeto. Os exemplos e alterações
-        permanecem apenas na memória da sessão e são descartados ao recarregar a
-        página. Não insira dados pessoais reais nesta demonstração.
+        Este site apresenta informações públicas da Moreira Motos. Os dados
+        enviados a serviços externos seguem as políticas de privacidade aplicáveis.
       </p>
       <h2>Contato externo</h2>
       <p>

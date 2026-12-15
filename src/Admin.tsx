@@ -263,7 +263,7 @@ export function Dashboard() {
           value={String(
             state.bikes.filter((b) => b.status === "Disponível").length,
           )}
-          help="Unidades no catálogo de demonstração"
+          help="Unidades no catálogo atual"
         />
       </div>
       <div className="dashboard-grid">
@@ -291,7 +291,7 @@ export function Dashboard() {
             </div>
           ) : (
             <Empty title="Sua primeira venda aparece aqui">
-              Registre uma venda na demonstração e confirme o recebimento para
+              Registre uma venda e confirme o recebimento para
               visualizar o gráfico.
             </Empty>
           )}
