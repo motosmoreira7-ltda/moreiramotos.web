@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Banknote, ChevronDown, CreditCard, Download, Landmark, Percent, Plus, WalletCards } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -9,6 +9,8 @@ import {
   Tooltip,
 } from "recharts";
 import { useStore } from "./store";
+import { useAuth } from "./auth";
+import { loadPaymentSettings, savePaymentSettings } from "./supabase-data";
 import { PageTitle, Empty, Badge } from "./ui";
 import { OwnerOnly, Metric, methods } from "./Admin";
 import { day, metrics, money, promotionalPrice, reportSales, today, uid, type PaymentMethod, type PaymentSettings } from "./domain";
@@ -561,8 +563,8 @@ export function Configuration() {
       </form>
       <PaymentSettingsPanel />
       <div className="panel">
-        <h2>Reiniciar demonstração</h2>
-        <p>Descarta somente as alterações em memória desta sessão.</p>
+        <h2>Reiniciar alterações locais</h2>
+        <p>Descarta somente as alterações locais desta sessão.</p>
         {resetOpen ? (
           <div className="actions">
             <button
@@ -662,11 +664,23 @@ function PaymentCard({
 
 function PaymentSettingsPanel() {
   const { state, change, notify } = useStore();
+  const { user, canManagePaymentSettings } = useAuth();
   const [draft, setDraft] = useState(() => clonePaymentSettings(state.settings.payment));
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [testBikeId, setTestBikeId] = useState(state.bikes.find((bike) => bike.status === "Disponível")?.id ?? "");
   const testBike = state.bikes.find((bike) => bike.id === testBikeId);
   const cardMax = Math.max(...draft.card.rules.map((rule) => rule.installments), 0);
   const financingMax = Math.max(...draft.financing.terms.map((rule) => rule.installments), 0);
+
+  useEffect(() => {
+    let active = true;
+    void loadPaymentSettings()
+      .then((settings) => active && setDraft(clonePaymentSettings(settings)))
+      .catch(() => active && notify("Não foi possível carregar as condições comerciais."))
+      .finally(() => active && setLoading(false));
+    return () => { active = false; };
+  }, [notify]);
 
   function setEnabled(method: PaymentMethod, enabled: boolean) {
     setDraft((current) => ({ ...current, [method]: { ...current[method], enabled } }));
@@ -721,15 +735,23 @@ function PaymentSettingsPanel() {
     }));
   }
 
-  function save() {
+  async function save() {
+    if (!canManagePaymentSettings || !user) {
+      notify("Você não possui permissão para realizar esta ação.");
+      return;
+    }
     try {
       validatePaymentSettings(draft);
+      setSaving(true);
+      await savePaymentSettings(draft, user.id);
       change("Condições de pagamento atualizadas", (current) => ({
         ...current,
         settings: { ...current.settings, payment: draft },
       }));
     } catch (error) {
       notify(error instanceof Error ? error.message : "Revise as condições informadas.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -742,7 +764,8 @@ function PaymentSettingsPanel() {
         </div>
         <WalletCards size={30} aria-hidden="true" />
       </div>
-      <div className="payment-method-grid">
+      {loading ? <p className="field-note" role="status">Carregando condições comerciais…</p> : null}
+      <div className="payment-method-grid" aria-busy={loading}>
         <PaymentCard
           method="pix"
           title="Pix"
@@ -822,8 +845,8 @@ function PaymentSettingsPanel() {
         {testBike ? <SimulationPanel bike={testBike} internal paymentSettings={draft} /> : <Empty title="Nenhuma motocicleta disponível">Cadastre uma unidade disponível para testar as condições.</Empty>}
       </div>
       <div className="actions payment-settings-actions">
-        <button className="button" type="button" onClick={save}>Salvar condições</button>
-        <span className="caption">Gestor autorizado. Vendedores utilizam as regras, mas não podem alterá-las.</span>
+        <button className="button" type="button" onClick={() => void save()} disabled={loading || saving || !canManagePaymentSettings}>{saving ? "Salvando…" : "Salvar condições"}</button>
+        <span className="caption">{canManagePaymentSettings ? "Acesso autorizado pelas permissões do Supabase." : "Somente gestores ou usuários com a capability autorizada podem alterar."}</span>
       </div>
     </section>
   );

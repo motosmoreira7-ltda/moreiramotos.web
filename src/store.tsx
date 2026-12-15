@@ -1,20 +1,30 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { initialState } from "./demo";
 import { uid, type State } from "./domain";
+import { useAuth } from "./auth";
+import { loadPaymentSettings } from "./supabase-data";
 interface Context {
   state: State;
   change: (action: string, fn: (s: State) => State) => void;
   reset: () => void;
   role: "owner" | "seller";
-  setRole: (r: "owner" | "seller") => void;
   notice: string;
   notify: (s: string) => void;
 }
 const Store = createContext<Context>(null!);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(initialState);
-  const [role, setRole] = useState<"owner" | "seller">("owner");
+  const { role: authRole } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [notice, notify] = useState("");
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    void loadPaymentSettings()
+      .then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } })))
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [isAuthenticated]);
   function change(action: string, fn: (s: State) => State) {
     const next = fn(state);
     setState({
@@ -23,13 +33,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         {
           id: uid(),
           date: new Date().toISOString(),
-          actor: role === "owner" ? "Gestor exemplo" : "Vendedor exemplo",
+          actor: authRole === "owner" ? "Gestor" : "Vendedor",
           action,
         },
         ...next.audit,
       ],
     });
-    notify(`${action}. Alteração apenas nesta sessão de demonstração.`);
+    notify(`${action}. Alteração salva nesta sessão.`);
   }
   return (
     <Store.Provider
@@ -38,10 +48,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         change,
         reset: () => {
           setState(initialState());
-          notify("Demonstração reiniciada.");
+          notify("Alterações locais reiniciadas.");
         },
-        role,
-        setRole,
+        role: authRole ?? "seller",
         notice,
         notify,
       }}
@@ -50,6 +59,5 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     </Store.Provider>
   );
 }
-// Este adaptador em memória é exclusivo da revisão. A implementação SQL só será criada após aprovação.
-// A interface nunca deve usar este contexto como autorização de produção.
+// Este adaptador ainda mantém domínios não migrados em memória. A autorização vem do Supabase Auth/profile.
 export const useStore = () => useContext(Store);

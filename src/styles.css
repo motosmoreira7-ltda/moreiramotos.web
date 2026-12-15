@@ -1027,15 +1027,6 @@ input[type="checkbox"] {
   width: 36px;
   font-size: 12px;
 }
-.demo-banner {
-  display: flex;
-  gap: 12px;
-  padding: 11px 35px;
-  background: #261f14;
-  color: #e6ce9e;
-  font-size: 11px;
-  border-bottom: 1px solid #3c3121;
-}
 .admin-content {
   padding: 34px;
   max-width: 1600px;
@@ -1397,9 +1388,6 @@ legend {
   .admin-header {
     padding: 0 24px;
   }
-  .demo-banner {
-    padding: 12px 24px;
-  }
   .detail-grid {
     gap: 30px;
   }
@@ -1690,15 +1678,7 @@ legend {
   .admin-header .user-menu {
     margin-left: auto;
   }
-  .admin-header .user-menu select {
-    font-size: 12px;
-  }
-  .demo-banner {
-    padding: 12px 18px;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 10px;
-  }
+  .admin-header .user-menu select { font-size: 12px; }
   .admin-content {
     padding: 25px 16px;
   }

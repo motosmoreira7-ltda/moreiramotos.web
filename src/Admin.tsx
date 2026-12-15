@@ -33,6 +33,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useStore } from "./store";
+import { useAuth } from "./auth";
 import { Badge, Brand, Empty, PageTitle } from "./ui";
 import { emptyBike } from "./demo";
 import {
@@ -80,50 +81,33 @@ const navigation = [
   ["historico", "Histórico", History],
 ] as const;
 export function Access() {
-  const { setRole } = useStore();
+  const { signIn, isAuthenticated, loading, error } = useAuth();
   const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    const result = await signIn(email, password);
+    if (!result.ok) setMessage(result.message ?? "Não foi possível entrar.");
+  }
+  if (isAuthenticated) {
+    navigate("/painel", { replace: true });
+    return null;
+  }
   return (
     <section className="access-page">
       <Brand />
       <div className="access-card">
         <h1>Área comercial</h1>
-        <p>
-          Este projeto ainda está em aprovação. O acesso seguro será conectado
-          ao Supabase na próxima etapa.
-        </p>
-        <label>
-          E-mail
-          <input type="email" placeholder="seu@email.com" disabled />
-        </label>
-        <label>
-          Senha
-          <input type="password" placeholder="••••••••" disabled />
-        </label>
-        <button className="button full" disabled>
-          Autenticação ainda não conectada
-        </button>
-        <div className="review-access">
-          <h2>Explore o projeto</h2>
-          <p>Sem login real. Nenhum dado sensível deve ser inserido.</p>
-          <button
-            className="button outline full"
-            onClick={() => {
-              setRole("owner");
-              navigate("/painel");
-            }}
-          >
-            Revisar como gestor <ArrowUpRight size={18} />
-          </button>
-          <button
-            className="text-button"
-            onClick={() => {
-              setRole("seller");
-              navigate("/painel");
-            }}
-          >
-            Revisar como vendedor
-          </button>
-        </div>
+        <p>Entre com seu acesso comercial.</p>
+        <form onSubmit={submit}>
+          <label>E-mail<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required /></label>
+          <label>Senha<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></label>
+          <button className="button full" disabled={loading}>{loading ? "Verificando…" : "Entrar"}</button>
+        </form>
+        {(message || error) && <p className="simulation-error" role="alert">{message || error}</p>}
       </div>
       <Link to="/" className="text-link">
         <ChevronLeft size={16} /> Voltar ao catálogo
@@ -132,8 +116,14 @@ export function Access() {
   );
 }
 export function AdminLayout() {
-  const { role, setRole } = useStore();
+  const { role, loading, isAuthenticated, profile, signOut } = useAuth();
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  if (loading) return <div className="empty" role="status">Carregando sessão…</div>;
+  if (!isAuthenticated || !role) {
+    navigate("/acesso", { replace: true });
+    return null;
+  }
   return (
     <div className="admin-shell">
       <aside className={open ? "sidebar is-open" : "sidebar"}>
@@ -183,29 +173,12 @@ export function AdminLayout() {
           </span>
           <div className="user-menu">
             <span className="avatar">{role === "owner" ? "GM" : "VE"}</span>
-            <label className="sr-only" htmlFor="review-role">
-              Perfil de revisão
-            </label>
-            <select
-              id="review-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value as "owner" | "seller")}
-            >
-              <option value="owner">Gestor · revisão</option>
-              <option value="seller">Vendedor · revisão</option>
-            </select>
-            <Link to="/acesso" aria-label="Sair da revisão">
+            <span className="caption">{profile?.display_name}</span>
+            <button className="text-button" type="button" onClick={() => void signOut().then(() => navigate("/acesso"))} aria-label="Sair">
               <LogOut size={19} />
-            </Link>
+            </button>
           </div>
         </header>
-        <div className="demo-banner">
-          <strong>Ambiente de demonstração</strong>
-          <span>
-            Dados fictícios e alterações em memória. Recarregar descarta as
-            alterações. Não há autenticação real.
-          </span>
-        </div>
         <div className="admin-content" id="conteudo">
           <Outlet />
         </div>
@@ -214,13 +187,12 @@ export function AdminLayout() {
   );
 }
 export function OwnerOnly({ children }: { children: ReactNode }) {
-  const { role } = useStore();
-  return role === "owner" ? (
+  const { isOwner } = useAuth();
+  return isOwner ? (
     children
   ) : (
     <Empty title="Disponível na visão do gestor">
-      Altere o perfil de revisão para visualizar este módulo. As permissões
-      reais serão aplicadas no banco.
+      Este módulo está disponível somente para gestores autorizados.
     </Empty>
   );
 }

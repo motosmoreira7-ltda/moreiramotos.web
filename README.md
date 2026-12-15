@@ -21,7 +21,7 @@ npm test
 
 ## Natureza desta entrega
 
-Os seis veículos e integrantes iniciais são exemplos identificados. Todas as alterações ficam em memória e são descartadas ao recarregar. O adaptador é `src/store.tsx`, os exemplos são `src/demo.ts` e as regras estão em `src/domain.ts`. Não use dados pessoais reais. A alternância gestor/vendedor serve à avaliação de interface, **não é autenticação nem controle de acesso seguro**.
+Os veículos e operações ainda não migrados são exemplos identificados. O adaptador de domínio continua em memória em `src/store.tsx`, mas o acesso ao painel e as condições de pagamento usam a integração real do Supabase. Não use dados pessoais reais fora das contas administrativas provisionadas pela empresa.
 
 Cadastros, fotos, estoque, negociações, venda, confirmação financeira, troca, reversão, promoções, relatórios PDF, equipe e configurações podem ser exercitados na sessão. Operações de revisão alimentam indicadores e histórico. A venda tem valor final já negociado; o faturamento conta valor integral somente com confirmação financeira, e a troca registra separadamente o custo recebido. Reversões preservam histórico.
 
@@ -29,7 +29,7 @@ O logo enviado está apenas na conversa. Importe seu arquivo original em Configu
 
 ## Etapa posterior à aprovação
 
-Consultar `docs/ARQUITETURA.md` e `docs/APROVACAO.md`. A integração usará PostgreSQL/Supabase Auth/Storage com RLS; regras comerciais críticas devem executar em funções transacionais, nunca depender do frontend. `.env.example` registra nomes previstos, mas eles ainda não ativam integração. Não exponha service_role no cliente.
+Consultar `docs/ARQUITETURA.md` e `docs/APROVACAO.md`. A integração usa Supabase Auth e RLS com as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. O cliente não usa `service_role` ou secret key. O catálogo, estoque, vendas, negociações, compras, promoções, relatórios e auditoria ainda serão migrados em etapas posteriores.
 
 Após aprovação: criar projeto Supabase, preparar e revisar migrations SQL, aplicar em ambiente de homologação, configurar variáveis públicas, configurar Auth e storage, criar primeiro gestor por processo administrativo seguro, substituir adaptador de revisão, testar permissões com usuários reais, então publicar. Nada foi executado em banco externo.
 
