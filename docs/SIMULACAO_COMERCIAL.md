@@ -25,3 +25,14 @@ auditoria (usuário, veículo, entrada, método, prazo, resultado e timestamp).
 Políticas RLS restringem leitura e escrita de simulações internas a usuários
 autenticados com perfil autorizado; o cálculo público continua sem exigir
 login e não deve persistir dados pessoais.
+
+## Precisão do cálculo
+
+Valores são recebidos e calculados em centavos inteiros. Em operações
+parceladas, o motor mantém a entrada fora do saldo, aplica o ajuste configurado
+e coloca eventual diferença de arredondamento na última parcela. Assim, a soma
+da entrada e das parcelas permanece exatamente igual ao total estimado.
+
+O estado de revisão guarda um snapshot da configuração utilizada em cada
+simulação interna para permitir conferência da sessão. Isso não substitui a
+auditoria persistente que deverá ser implementada no backend.

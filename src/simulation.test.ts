@@ -23,8 +23,19 @@ describe("motor de simulação comercial", () => {
   it("calcula cartão e mantém entrada fora do saldo", () => {
     const result = simulate(1800000, "card", configured(), 300000, 12);
     expect(result.financedCents).toBe(1500000);
-    expect(result.totalCents).toBe(1620000);
+    expect(result.totalCents).toBe(1920000);
     expect(result.installmentCents).toBe(135000);
+    expect(result.finalInstallmentCents).toBe(135000);
+  });
+  it("absorve o arredondamento na última parcela", () => {
+    const settings = {
+      ...configured(),
+      card: { ...configured().card, rules: [{ installments: 12, adjustmentCents: 0 }] },
+    };
+    const result = simulate(10001, "card", settings, 0, 12);
+    expect(result.installmentCents).toBe(834);
+    expect(result.finalInstallmentCents).toBe(827);
+    expect(result.installmentCents! * 11 + result.finalInstallmentCents!).toBe(result.totalCents);
   });
   it("valida entrada e prazo configurados", () => {
     expect(() => simulate(1800000, "financing", configured(), 50000, 12)).toThrow("abaixo do mínimo");
@@ -33,5 +44,6 @@ describe("motor de simulação comercial", () => {
   it("rejeita regras duplicadas ou negativas", () => {
     expect(() => validatePaymentSettings({ ...configured(), card: { ...configured().card, rules: [{ installments: 1, adjustmentCents: 0 }, { installments: 1, adjustmentCents: 10 }] } })).toThrow("duplicadas");
     expect(() => validatePaymentSettings({ ...configured(), financing: { ...configured().financing, terms: [{ installments: 12, adjustmentCents: -1 }] } })).toThrow("não pode ser negativo");
+    expect(() => validatePaymentSettings({ ...configured(), card: { ...configured().card, enabled: true, rules: [] } })).toThrow("ao menos uma parcela");
   });
 });

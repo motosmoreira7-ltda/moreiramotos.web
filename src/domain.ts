@@ -127,6 +127,7 @@ export interface CommercialSimulation {
   entryCents: number;
   installments?: number;
   result: SimulationResult;
+  settingsSnapshot?: PaymentSettings;
   createdAt: string;
 }
 export interface SimulationResult {
@@ -134,6 +135,7 @@ export interface SimulationResult {
   entryCents: number;
   financedCents: number;
   installmentCents?: number;
+  finalInstallmentCents?: number;
   installments?: number;
   totalCents: number;
   discountCents: number;

@@ -22,6 +22,17 @@ const cents = (value: number) => {
   return value;
 };
 
+const optionalCents = (value: number | undefined, label: string) => {
+  if (value !== undefined) {
+    if (value < 0) throw new Error(`${label} não pode ser negativo.`);
+    try {
+      cents(value);
+    } catch {
+      throw new Error(`${label} deve ser um valor inteiro em centavos e não negativo.`);
+    }
+  }
+};
+
 const baseResult = (priceCents: number, entryCents = 0): SimulationResult => ({
   priceCents,
   entryCents,
@@ -49,10 +60,14 @@ function installmentResult(priceCents: number, entry: number, installments: numb
   if (rule.maxEntryCents !== undefined && entryCents > rule.maxEntryCents) throw new Error("A entrada está acima do máximo configurado.");
   const adjustmentCents = cents(selected.adjustmentCents);
   const discountCents = cents(rule.discountCents ?? 0);
+  if (discountCents > priceCents) throw new Error("O desconto não pode superar o preço.");
   const financedCents = priceCents - entryCents;
-  const totalCents = financedCents + adjustmentCents - discountCents;
-  if (totalCents < 0) throw new Error("A configuração comercial produz um total inválido.");
-  return { priceCents, entryCents, financedCents, installments, installmentCents: Math.round(totalCents / installments), totalCents, discountCents, note: rule.note, available: true };
+  const financedTotalCents = financedCents + adjustmentCents - discountCents;
+  if (financedTotalCents < 0) throw new Error("A configuração comercial produz um total inválido.");
+  // A última parcela absorve o resto para que entrada + parcelas seja exatamente o total.
+  const installmentCents = Math.ceil(financedTotalCents / installments);
+  const finalInstallmentCents = financedTotalCents - installmentCents * (installments - 1);
+  return { priceCents, entryCents, financedCents, installments, installmentCents, finalInstallmentCents, totalCents: entryCents + financedTotalCents, discountCents, note: rule.note, available: true };
 }
 
 export function simulate(priceCents: number, method: PaymentMethod, settings: PaymentSettings, entryCents = 0, installments = 0): SimulationResult {
@@ -70,15 +85,29 @@ export function bikeSimulationPrice(bike: Bike, promotionalPrice: number) {
 }
 
 export function validatePaymentSettings(settings: PaymentSettings) {
-  for (const group of [settings.card, { ...settings.financing, rules: settings.financing.terms }]) {
-    if (group.minEntryCents !== undefined && group.minEntryCents < 0) throw new Error("A entrada mínima não pode ser negativa.");
-    if (group.maxEntryCents !== undefined && group.maxEntryCents < 0) throw new Error("A entrada máxima não pode ser negativa.");
+  if (!settings || typeof settings !== "object") throw new Error("Informe uma configuração de pagamento válida.");
+  const validateBase = (group: PaymentRule, label: string) => {
+    if (typeof group.enabled !== "boolean") throw new Error(`Defina se ${label} está ativa.`);
+    optionalCents(group.discountCents, `O desconto de ${label}`);
+    if (group.note !== undefined && typeof group.note !== "string") throw new Error(`A observação de ${label} é inválida.`);
+  };
+  validateBase(settings.pix, "Pix");
+  validateBase(settings.cash, "Dinheiro");
+  for (const [label, group, rules] of [
+    ["o cartão", settings.card, settings.card?.rules],
+    ["o financiamento", settings.financing, settings.financing?.terms],
+  ] as const) {
+    validateBase(group, label);
+    if (!Array.isArray(rules)) throw new Error(`Configure as parcelas de ${label}.`);
+    optionalCents(group.minEntryCents, `A entrada mínima de ${label}`);
+    optionalCents(group.maxEntryCents, `A entrada máxima de ${label}`);
     if (group.minEntryCents !== undefined && group.maxEntryCents !== undefined && group.minEntryCents > group.maxEntryCents) throw new Error("A faixa de entrada está inconsistente.");
+    if (group.enabled && rules.length === 0) throw new Error(`Informe ao menos uma parcela para ${label}.`);
     const seen = new Set<number>();
-    for (const rule of group.rules) {
+    for (const rule of rules) {
       if (!Number.isInteger(rule.installments) || rule.installments < 1 || rule.installments > 120) throw new Error("A quantidade de parcelas deve estar entre 1 e 120.");
       if (seen.has(rule.installments)) throw new Error("Existem parcelas duplicadas.");
-      if (rule.adjustmentCents < 0) throw new Error("O ajuste por parcela não pode ser negativo.");
+      optionalCents(rule.adjustmentCents, "O ajuste da parcela");
       seen.add(rule.installments);
     }
   }
