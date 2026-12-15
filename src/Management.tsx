@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Download, Plus } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Banknote, ChevronDown, CreditCard, Download, Landmark, Percent, Plus, WalletCards } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -11,8 +11,9 @@ import {
 import { useStore } from "./store";
 import { PageTitle, Empty, Badge } from "./ui";
 import { OwnerOnly, Metric, methods } from "./Admin";
-import { day, metrics, money, reportSales, today, uid } from "./domain";
+import { day, metrics, money, promotionalPrice, reportSales, today, uid, type PaymentMethod, type PaymentSettings } from "./domain";
 import { validatePaymentSettings } from "./simulation";
+import { SimulationPanel } from "./Simulation";
 const buildReport: typeof import("./report").buildReport = (...args) =>
   import("./report").then((m) => m.buildReport(...args));
 export function Reports() {
@@ -589,11 +590,243 @@ export function Configuration() {
     </OwnerOnly>
   );
 }
+function clonePaymentSettings(payment: PaymentSettings): PaymentSettings {
+  return {
+    pix: { ...payment.pix },
+    cash: { ...payment.cash },
+    card: { ...payment.card, rules: payment.card.rules.map((rule) => ({ ...rule })) },
+    financing: { ...payment.financing, terms: payment.financing.terms.map((rule) => ({ ...rule })) },
+  };
+}
+
+function percentValue(value: number | undefined) {
+  return value === undefined ? "" : String(value);
+}
+
+function numericValue(value: string) {
+  if (!value.trim()) return 0;
+  const parsed = Number(value.replace(",", "."));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function centsValue(value: string) {
+  return Math.max(0, Math.round(numericValue(value) * 100));
+}
+
+function centsInput(value: number | undefined) {
+  return value === undefined ? "" : String(value / 100);
+}
+
+function paymentMethodIcon(method: PaymentMethod) {
+  if (method === "pix") return <Percent size={18} />;
+  if (method === "cash") return <Banknote size={18} />;
+  if (method === "card") return <CreditCard size={18} />;
+  return <Landmark size={18} />;
+}
+
+function PaymentCard({
+  method,
+  title,
+  enabled,
+  onEnabledChange,
+  children,
+}: {
+  method: PaymentMethod;
+  title: string;
+  enabled: boolean;
+  onEnabledChange: (enabled: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <article className={`payment-method-card ${enabled ? "is-enabled" : ""}`}>
+      <div className="payment-method-heading">
+        <div className="payment-method-icon">{paymentMethodIcon(method)}</div>
+        <div>
+          <h3>{title}</h3>
+          <p>{enabled ? "Disponível para simulação" : "Ainda não configurado"}</p>
+        </div>
+        <label className="switch-control">
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={(event) => onEnabledChange(event.target.checked)}
+          />
+          <span className="switch-track" aria-hidden="true"><span /></span>
+          <span className="sr-only">{method === "card" ? "Cartão disponível" : `${title} disponível`}</span>
+        </label>
+      </div>
+      <div className="payment-method-body">{children}</div>
+    </article>
+  );
+}
+
 function PaymentSettingsPanel() {
   const { state, change, notify } = useStore();
-  const payment = state.settings.payment;
-  const [draft, setDraft] = useState(JSON.stringify(payment, null, 2));
-  return <section className="panel payment-settings"><h2>Condições de pagamento</h2><p>Configure somente parâmetros comerciais aprovados pela Moreira Motos. Nenhuma taxa ou desconto é preenchido automaticamente.</p><p className="caption">Formato avançado da revisão: valores monetários em centavos. Exemplo de regra: <code>{`{ "installments": 12, "adjustmentCents": 0 }`}</code>. As regras internas não são enviadas ao catálogo público.</p><textarea aria-label="Configuração de condições de pagamento" value={draft} onChange={(event) => setDraft(event.target.value)} rows={16}/><div className="actions"><button className="button" onClick={() => { try { const next = JSON.parse(draft); validatePaymentSettings(next); change("Condições de pagamento atualizadas", (current) => ({ ...current, settings: { ...current.settings, payment: next } })); } catch (error) { notify(error instanceof Error ? error.message : "JSON de condições inválido."); } }}>Salvar condições</button><span className="caption">Gestor autorizado. Vendedores utilizam as regras, mas não podem alterá-las.</span></div></section>;
+  const [draft, setDraft] = useState(() => clonePaymentSettings(state.settings.payment));
+  const [testBikeId, setTestBikeId] = useState(state.bikes.find((bike) => bike.status === "Disponível")?.id ?? "");
+  const testBike = state.bikes.find((bike) => bike.id === testBikeId);
+  const cardMax = Math.max(...draft.card.rules.map((rule) => rule.installments), 0);
+  const financingMax = Math.max(...draft.financing.terms.map((rule) => rule.installments), 0);
+
+  function setEnabled(method: PaymentMethod, enabled: boolean) {
+    setDraft((current) => ({ ...current, [method]: { ...current[method], enabled } }));
+  }
+
+  function setDiscount(method: "pix" | "cash", discountPercent: number) {
+    setDraft((current) => ({
+      ...current,
+      [method]: { ...current[method], discountPercent, discountCents: 0 },
+    }));
+  }
+
+  function setCardMax(maximum: number) {
+    setDraft((current) => ({
+      ...current,
+      card: {
+        ...current.card,
+        rules: Array.from({ length: maximum }, (_, index) => {
+          const installments = index + 1;
+          const previous = current.card.rules.find((rule) => rule.installments === installments);
+          return {
+            installments,
+            adjustmentPercent: previous?.adjustmentPercent ?? 0,
+            adjustmentCents: 0,
+          };
+        }),
+      },
+    }));
+  }
+
+  function setCardRate(installments: number, adjustmentPercent: number) {
+    setDraft((current) => ({
+      ...current,
+      card: {
+        ...current.card,
+        rules: current.card.rules.map((rule) => rule.installments === installments ? { ...rule, adjustmentPercent, adjustmentCents: 0 } : rule),
+      },
+    }));
+  }
+
+  function setFinancingMax(maximum: number) {
+    setDraft((current) => ({
+      ...current,
+      financing: {
+        ...current.financing,
+        terms: Array.from({ length: maximum }, (_, index) => {
+          const installments = index + 1;
+          const previous = current.financing.terms.find((term) => term.installments === installments);
+          return { installments, adjustmentPercent: previous?.adjustmentPercent, adjustmentCents: 0 };
+        }),
+      },
+    }));
+  }
+
+  function save() {
+    try {
+      validatePaymentSettings(draft);
+      change("Condições de pagamento atualizadas", (current) => ({
+        ...current,
+        settings: { ...current.settings, payment: draft },
+      }));
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Revise as condições informadas.");
+    }
+  }
+
+  return (
+    <section className="panel payment-settings">
+      <div className="payment-settings-heading">
+        <div>
+          <h2>Condições de pagamento</h2>
+          <p>Ative as modalidades e informe somente as condições comerciais vigentes.</p>
+        </div>
+        <WalletCards size={30} aria-hidden="true" />
+      </div>
+      <div className="payment-method-grid">
+        <PaymentCard
+          method="pix"
+          title="Pix"
+          enabled={draft.pix.enabled}
+          onEnabledChange={(enabled) => setEnabled("pix", enabled)}
+        >
+          <label>
+            Desconto (%)
+            <div className="percent-input"><input type="number" min="0" max="100" step="0.01" value={percentValue(draft.pix.discountPercent)} onChange={(event) => setDiscount("pix", numericValue(event.target.value))} placeholder="0,00" /><span>%</span></div>
+          </label>
+        </PaymentCard>
+        <PaymentCard
+          method="cash"
+          title="Dinheiro"
+          enabled={draft.cash.enabled}
+          onEnabledChange={(enabled) => setEnabled("cash", enabled)}
+        >
+          <label>
+            Desconto (%)
+            <div className="percent-input"><input type="number" min="0" max="100" step="0.01" value={percentValue(draft.cash.discountPercent)} onChange={(event) => setDiscount("cash", numericValue(event.target.value))} placeholder="0,00" /><span>%</span></div>
+          </label>
+        </PaymentCard>
+        <PaymentCard
+          method="card"
+          title="Cartão de crédito"
+          enabled={draft.card.enabled}
+          onEnabledChange={(enabled) => setEnabled("card", enabled)}
+        >
+          <label>
+            Máximo de parcelas
+            <select value={cardMax || ""} onChange={(event) => setCardMax(Number(event.target.value))}>
+              <option value="">Selecione</option>
+              {Array.from({ length: 24 }, (_, index) => index + 1).map((number) => <option key={number} value={number}>{number}x</option>)}
+            </select>
+          </label>
+          <details className="payment-rate-details">
+            <summary>Configurar acréscimo por parcela <ChevronDown size={17} /></summary>
+            {draft.card.rules.length ? <div className="payment-rate-grid">{draft.card.rules.map((rule) => <label key={rule.installments}><span>{rule.installments}x</span><div className="percent-input"><input type="number" min="0" max="100" step="0.01" value={percentValue(rule.adjustmentPercent)} onChange={(event) => setCardRate(rule.installments, numericValue(event.target.value))} aria-label={`Acréscimo para ${rule.installments} parcelas`} /><span>%</span></div></label>)}</div> : <p className="field-note">Escolha o máximo de parcelas para configurar os acréscimos.</p>}
+          </details>
+        </PaymentCard>
+        <PaymentCard
+          method="financing"
+          title="Financiamento"
+          enabled={draft.financing.enabled}
+          onEnabledChange={(enabled) => setEnabled("financing", enabled)}
+        >
+          <div className="form-grid payment-financing-fields">
+            <label>
+              Taxa de juros mensal
+              <div className="percent-input"><input type="number" min="0" max="100" step="0.01" value={percentValue(draft.financing.monthlyRatePercent)} onChange={(event) => setDraft((current) => ({ ...current, financing: { ...current.financing, monthlyRatePercent: numericValue(event.target.value) } }))} placeholder="0,00" /><span>% ao mês</span></div>
+            </label>
+            <label>
+              Máximo de parcelas
+              <select value={financingMax || ""} onChange={(event) => setFinancingMax(Number(event.target.value))}>
+                <option value="">Selecione</option>
+                {Array.from({ length: 48 }, (_, index) => index + 1).map((number) => <option key={number} value={number}>{number} parcelas</option>)}
+              </select>
+            </label>
+            <label>
+              Entrada mínima (R$)
+              <input type="number" min="0" step="0.01" value={centsInput(draft.financing.minEntryCents)} onChange={(event) => setDraft((current) => ({ ...current, financing: { ...current.financing, minEntryCents: centsValue(event.target.value) } }))} placeholder="0,00" />
+            </label>
+          </div>
+          <p className="field-note">As condições ficam disponíveis para o simulador depois de salvar. A persistência definitiva será integrada ao backend posteriormente.</p>
+        </PaymentCard>
+      </div>
+      <div className="payment-test-area">
+        <div className="payment-test-heading">
+          <div><h3>Testar condições</h3><p>Confira o resultado com os valores preenchidos acima antes de salvar.</p></div>
+          <label>
+            Motocicleta
+            <select value={testBikeId} onChange={(event) => setTestBikeId(event.target.value)}>
+              {state.bikes.filter((bike) => bike.status === "Disponível").map((bike) => <option value={bike.id} key={bike.id}>{bike.brand} {bike.model} · {money(promotionalPrice(bike, state.promotions))}</option>)}
+            </select>
+          </label>
+        </div>
+        {testBike ? <SimulationPanel bike={testBike} internal paymentSettings={draft} /> : <Empty title="Nenhuma motocicleta disponível">Cadastre uma unidade disponível para testar as condições.</Empty>}
+      </div>
+      <div className="actions payment-settings-actions">
+        <button className="button" type="button" onClick={save}>Salvar condições</button>
+        <span className="caption">Gestor autorizado. Vendedores utilizam as regras, mas não podem alterá-las.</span>
+      </div>
+    </section>
+  );
 }
 export function AuditLog() {
   const { state } = useStore();

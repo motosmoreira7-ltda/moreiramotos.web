@@ -9,8 +9,12 @@ está disponível. Nenhuma taxa, desconto ou parcela é inventada no cliente.
 
 Este projeto ainda não possui um projeto Supabase conectado. Por isso, a
 configuração permanece no estado demonstrativo local e as simulações internas
-são mantidas apenas durante a sessão. A tela de Configurações permite revisar
-e salvar um JSON de regras, sempre em centavos, sem expor credenciais.
+são mantidas apenas durante a sessão. A tela de Configurações usa cards visuais
+para ativar Pix, Dinheiro, Cartão e Financiamento, editar percentuais, limites
+de entrada, taxa mensal e quantidade de parcelas. O gestor não precisa editar
+JSON ou valores em centavos. O botão **Testar condições** usa a configuração
+em edição; **Salvar condições** aplica o mesmo objeto ao motor compartilhado
+durante a sessão.
 
 ## Modelo para ativação do backend
 

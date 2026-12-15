@@ -16,6 +16,7 @@ import {
   whatsapp,
   type Bike,
   type PaymentMethod,
+  type PaymentSettings,
   type SimulationResult,
 } from "./domain";
 
@@ -58,10 +59,12 @@ export function SimulationPanel({
   bike,
   onClose,
   internal = false,
+  paymentSettings,
 }: {
   bike: Bike;
   onClose?: () => void;
   internal?: boolean;
+  paymentSettings?: PaymentSettings;
 }) {
   const { state, role, change, notify } = useStore();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -72,20 +75,21 @@ export function SimulationPanel({
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const price = promotionalPrice(bike, state.promotions);
-  const configuration = state.settings.payment[method];
+  const payment = paymentSettings ?? state.settings.payment;
+  const configuration = payment[method];
   const rules =
     method === "card"
-      ? state.settings.payment.card.rules
+      ? payment.card.rules
       : method === "financing"
-        ? state.settings.payment.financing.terms
+        ? payment.financing.terms
         : [];
   const installmentMode = method === "card" || method === "financing";
   const hasConfiguration = configuration.enabled && (!installmentMode || rules.length > 0);
   const entrySettings =
     method === "card"
-      ? state.settings.payment.card
+      ? payment.card
       : method === "financing"
-        ? state.settings.payment.financing
+        ? payment.financing
         : undefined;
   const minEntry = entrySettings?.minEntryCents;
   const maxEntry = entrySettings?.maxEntryCents;
@@ -107,7 +111,7 @@ export function SimulationPanel({
       const next = simulate(
         bikeSimulationPrice(bike, price),
         method,
-        state.settings.payment,
+        payment,
         Math.round(entry * 100),
         installments,
       );
@@ -125,7 +129,7 @@ export function SimulationPanel({
               entryCents: Math.round(entry * 100),
               installments: next.installments,
               result: next,
-              settingsSnapshot: current.settings.payment,
+              settingsSnapshot: payment,
               createdAt: new Date().toISOString(),
             },
             ...current.simulations,

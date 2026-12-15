@@ -95,11 +95,13 @@ export interface Settings {
 export type PaymentMethod = "pix" | "cash" | "card" | "financing";
 export interface PaymentRule {
   enabled: boolean;
+  discountPercent?: number;
   discountCents?: number;
   note?: string;
 }
 export interface InstallmentRule {
   installments: number;
+  adjustmentPercent?: number;
   adjustmentCents: number;
 }
 export interface CardSettings extends PaymentRule {
@@ -110,6 +112,7 @@ export interface CardSettings extends PaymentRule {
 export interface FinancingSettings extends PaymentRule {
   minEntryCents?: number;
   maxEntryCents?: number;
+  monthlyRatePercent?: number;
   terms: InstallmentRule[];
 }
 export interface PaymentSettings {
