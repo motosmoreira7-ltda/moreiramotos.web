@@ -1,0 +1,733 @@
+import { useState } from "react";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useParams,
+  useSearchParams,
+  useNavigate,
+} from "react-router-dom";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Search,
+  Menu,
+  X,
+  SlidersHorizontal,
+  ChevronLeft,
+  ShieldCheck,
+  RefreshCw,
+  MessageCircle,
+  Instagram,
+  MapPin,
+  Clock,
+} from "lucide-react";
+import { useStore } from "./store";
+import { available, money, promotionalPrice, slug, whatsapp } from "./domain";
+import { Brand, WhatsApp, BikeCard, BikePhoto, Empty } from "./ui";
+export function PublicLayout() {
+  const [open, setOpen] = useState(false);
+  const { state } = useStore();
+  const s = state.settings;
+  return (
+    <>
+      <div className="review-strip">
+        PROJETO PARA APROVAÇÃO{" "}
+        <span>
+          • Catálogo ilustrativo. Valores e veículos não constituem ofertas.
+        </span>
+        <Link to="/acesso">
+          Conhecer o painel <ArrowUpRight size={13} />
+        </Link>
+      </div>
+      <header className="public-header">
+        <Brand />
+        <button
+          className="menu-toggle"
+          onClick={() => setOpen(!open)}
+          aria-label={open ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={open}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+        <nav className={open ? "is-open" : ""} onClick={() => setOpen(false)}>
+          <NavLink to="/" end>
+            Início
+          </NavLink>
+          <NavLink to="/motos">Motocicletas</NavLink>
+          <NavLink to="/financiamento">Financiamento</NavLink>
+          <NavLink to="/troca">Troque sua moto</NavLink>
+          <NavLink to="/sobre">A Moreira</NavLink>
+        </nav>
+        <WhatsApp className="button compact">Fale com a gente</WhatsApp>
+      </header>
+      <main id="conteudo">
+        <Outlet />
+      </main>
+      <footer>
+        <div className="footer-main">
+          <div>
+            <Brand />
+            <p>
+              Sua próxima história começa
+              <br />
+              sobre duas rodas.
+            </p>
+          </div>
+          <div>
+            <h3>Explore</h3>
+            <Link to="/motos">Nossas motocicletas</Link>
+            <Link to="/financiamento">Financiamento</Link>
+            <Link to="/troca">Avalie sua troca</Link>
+            <Link to="/acesso">Área comercial</Link>
+          </div>
+          <div>
+            <h3>Vamos conversar</h3>
+            <WhatsApp className="text-link">(88) 98151-8594</WhatsApp>
+            <a href={s.instagram} target="_blank" rel="noreferrer">
+              <Instagram size={16} /> @moreira_motos7
+            </a>
+            {s.address && (
+              <p>
+                <MapPin size={16} />
+                {s.address}
+              </p>
+            )}
+            {s.hours && (
+              <p>
+                <Clock size={16} />
+                {s.hours}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <span>
+            © {new Date().getFullYear()} {s.name}.
+          </span>
+          <span>Versão de revisão • Dados apenas nesta sessão</span>
+          <Link to="/privacidade">Privacidade</Link>
+        </div>
+      </footer>
+      <WhatsApp className="floating-whatsapp">Conversar</WhatsApp>
+    </>
+  );
+}
+export function Home() {
+  const navigate = useNavigate();
+  const { state } = useStore();
+  const [search, setSearch] = useState("");
+  const [brand, setBrand] = useState("");
+  const bikes = state.bikes.filter(available);
+  return (
+    <>
+      <section className="hero">
+        <div className="hero-content">
+          <h1>
+            A próxima história.
+            <br />A próxima estrada.
+            <br />
+            <em>A sua próxima moto.</em>
+          </h1>
+          <p>
+            Encontre a moto que combina com o seu momento.
+            <br className="desktop-only" /> A Moreira Motos acompanha você nessa
+            escolha.
+          </p>
+          <div className="actions">
+            <Link to="/motos" className="button">
+              Ver motocicletas <ArrowUpRight size={19} />
+            </Link>
+            <WhatsApp className="button outline">
+              Conversar com a equipe
+            </WhatsApp>
+          </div>
+        </div>
+        <div className="hero-image">
+          <img
+            src="/images/showroom.webp"
+            alt="Motocicleta vermelha e preta em um showroom, imagem ilustrativa"
+          />
+          <span>Imagem ilustrativa gerada para o projeto</span>
+        </div>
+      </section>
+      <form className="quick-search" onSubmit={event=>{event.preventDefault();navigate(`/motos?${new URLSearchParams({busca:search,marca:brand})}`);}}>
+        <div className="search-intro">
+          <Search />
+          <strong>
+            Encontre a sua
+            <br />
+            próxima moto
+          </strong>
+        </div>
+        <label>
+          O que você procura?
+          <input
+            name="busca"
+            placeholder="Modelo ou marca"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+        <label>
+          Marca
+          <select
+            name="marca"
+            value={brand}
+            onChange={(e) => setBrand(e.target.value)}
+          >
+            <option value="">Todas as marcas</option>
+            <option>Honda</option>
+            <option>Yamaha</option>
+          </select>
+        </label>
+        <button className="button">
+          Buscar motocicletas <ArrowRight size={18} />
+        </button>
+      </form>
+      <section className="section">
+        <div className="section-heading">
+          <div>
+            <h2>Encontre sua próxima conquista.</h2>
+            <p>Explore os exemplos do catálogo e conheça cada detalhe.</p>
+          </div>
+          <Link className="text-link" to="/motos">
+            Ver todas as motos <ArrowUpRight size={20} />
+          </Link>
+        </div>
+        <div className="bike-grid">
+          {bikes
+            .filter((b) => b.featured)
+            .slice(0, 3)
+            .map((b) => (
+              <BikeCard key={b.id} bike={b} />
+            ))}
+        </div>
+        <p className="caption">
+          Estoque de demonstração para aprovação do layout. As fotos reais serão
+          cadastradas por veículo.
+        </p>
+      </section>
+      <section className="ownership">
+        <div>
+          <h2>
+            Seu próximo caminho
+            <br />
+            pode começar aqui.
+          </h2>
+          <p>
+            Uma escolha importante merece uma conversa de verdade. Conheça as
+            possibilidades para dar o próximo passo.
+          </p>
+        </div>
+        <div className="ownership-options">
+          <Link to="/financiamento">
+            <ShieldCheck />
+            <div>
+              <h3>Vamos falar de financiamento?</h3>
+              <p>
+                Consulte as possibilidades com nossa equipe.
+                <br />
+                Sujeito a análise e aprovação.
+              </p>
+            </div>
+            <ArrowUpRight />
+          </Link>
+          <Link to="/troca">
+            <RefreshCw />
+            <div>
+              <h3>Sua moto pode fazer parte da troca.</h3>
+              <p>
+                Conte para a gente sobre seu veículo
+                <br />e solicite uma avaliação.
+              </p>
+            </div>
+            <ArrowUpRight />
+          </Link>
+        </div>
+      </section>
+      <section className="section">
+        <div className="section-heading">
+          <div>
+            <h2>Um novo motivo para acelerar.</h2>
+            <p>Veja como as ofertas serão apresentadas no catálogo.</p>
+          </div>
+          <Link to="/motos?ofertas=1" className="text-link">
+            Explorar ofertas <ArrowUpRight size={20} />
+          </Link>
+        </div>
+        <div className="bike-grid">
+          {bikes
+            .filter((b) => promotionalPrice(b, state.promotions) < b.price)
+            .map((b) => (
+              <BikeCard key={b.id} bike={b} />
+            ))}
+        </div>
+      </section>
+      <section className="about-callout">
+        <div>
+          <h2>
+            Mais que escolher uma moto.
+            <br />
+            Escolher o próximo capítulo.
+          </h2>
+          <p>{state.settings.about}</p>
+          <Link to="/sobre" className="text-link">
+            Conheça a Moreira Motos <ArrowUpRight size={20} />
+          </Link>
+        </div>
+        <div className="contact-panel">
+          <MessageCircle size={32} />
+          <h3>Vamos encontrar sua próxima moto?</h3>
+          <p>Fale com a equipe e tire suas dúvidas.</p>
+          <WhatsApp />
+        </div>
+      </section>
+    </>
+  );
+}
+export function Catalog() {
+  const { state } = useStore();
+  const [params, setParams] = useSearchParams();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const get = (k: string) => params.get(k) || "";
+  function update(k: string, v: string) {
+    setParams((p) => {
+      if (v) p.set(k, v);
+      else p.delete(k);
+      return p;
+    });
+  }
+  const bikes = state.bikes
+    .filter(available)
+    .filter(
+      (b) =>
+        `${b.brand} ${b.model}`
+          .toLowerCase()
+          .includes(get("busca").toLowerCase()) &&
+        (!get("marca") || b.brand === get("marca")) &&
+        (!get("condicao") || b.condition === get("condicao")) &&
+        (!get("ano") || b.year >= +get("ano")) &&
+        (!get("km") || b.km <= +get("km")) &&
+        (!get("min") || promotionalPrice(b, state.promotions) >= +get("min")) &&
+        (!get("max") || promotionalPrice(b, state.promotions) <= +get("max")) &&
+        (!get("ofertas") || promotionalPrice(b, state.promotions) < b.price),
+    )
+    .sort((a, b) =>
+      get("ordem") === "menor"
+        ? promotionalPrice(a, state.promotions) -
+          promotionalPrice(b, state.promotions)
+        : get("ordem") === "maior"
+          ? promotionalPrice(b, state.promotions) -
+            promotionalPrice(a, state.promotions)
+          : get("ordem") === "ano"
+            ? b.year - a.year
+            : b.created.localeCompare(a.created),
+    );
+  return (
+    <section className="section catalog">
+      <div className="page-title">
+        <div>
+          <h1>Qual é a sua próxima moto?</h1>
+          <p>Explore, compare e encontre a que tem a sua cara.</p>
+        </div>
+      </div>
+      <div className="catalog-layout">
+        <aside className={filtersOpen ? "filters open" : "filters"}>
+          <h2>
+            <SlidersHorizontal size={19} /> Filtre sua busca
+          </h2>
+          <label>
+            Modelo ou marca
+            <input
+              placeholder="O que você procura?"
+              value={get("busca")}
+              onChange={(e) => update("busca", e.target.value)}
+            />
+          </label>
+          <label>
+            Marca
+            <select
+              value={get("marca")}
+              onChange={(e) => update("marca", e.target.value)}
+            >
+              <option value="">Todas as marcas</option>
+              {[...new Set(state.bikes.map((b) => b.brand))].map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Condição
+            <select
+              value={get("condicao")}
+              onChange={(e) => update("condicao", e.target.value)}
+            >
+              <option value="">Todas</option>
+              <option>Nova</option>
+              <option>Usada</option>
+            </select>
+          </label>
+          <div className="two-col">
+            <label>
+              Preço mínimo
+              <input
+                type="number"
+                min="0"
+                placeholder="R$ 0"
+                value={get("min")}
+                onChange={(e) => update("min", e.target.value)}
+              />
+            </label>
+            <label>
+              Preço máximo
+              <input
+                type="number"
+                min="0"
+                placeholder="Sem limite"
+                value={get("max")}
+                onChange={(e) => update("max", e.target.value)}
+              />
+            </label>
+          </div>
+          <label>
+            Ano a partir de
+            <input
+              type="number"
+              min="1950"
+              placeholder="Todos os anos"
+              value={get("ano")}
+              onChange={(e) => update("ano", e.target.value)}
+            />
+          </label>
+          <label>
+            Quilometragem até
+            <input
+              type="number"
+              min="0"
+              placeholder="Sem limite"
+              value={get("km")}
+              onChange={(e) => update("km", e.target.value)}
+            />
+          </label>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={!!get("ofertas")}
+              onChange={(e) => update("ofertas", e.target.checked ? "1" : "")}
+            />{" "}
+            Somente ofertas
+          </label>
+          <button className="button outline" onClick={() => setParams({})}>
+            Limpar filtros
+          </button>
+        </aside>
+        <div>
+          <div className="results-header">
+            <span>{bikes.length} motocicletas ilustrativas</span>
+            <button
+              className="filter-toggle"
+              onClick={() => setFiltersOpen(!filtersOpen)}
+            >
+              <SlidersHorizontal size={17} /> Filtros
+            </button>
+            <label className="sort">
+              Ordenar por
+              <select
+                value={get("ordem")}
+                onChange={(e) => update("ordem", e.target.value)}
+              >
+                <option value="">Mais recentes</option>
+                <option value="menor">Menor preço</option>
+                <option value="maior">Maior preço</option>
+                <option value="ano">Maior ano</option>
+              </select>
+            </label>
+          </div>
+          {bikes.length ? (
+            <div className="bike-grid catalog-grid">
+              {bikes.map((b) => (
+                <BikeCard key={b.id} bike={b} />
+              ))}
+            </div>
+          ) : (
+            <Empty />
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+export function Detail() {
+  const { state } = useStore();
+  const { slug: route } = useParams();
+  const b = state.bikes.find((b) => slug(b) === route && available(b));
+  const [photo, setPhoto] = useState(0);
+  if (!b)
+    return (
+      <section className="section">
+        <Empty title="Motocicleta não disponível">
+          <Link to="/motos">Voltar ao catálogo</Link>
+        </Empty>
+      </section>
+    );
+  return (
+    <section className="section detail">
+      <Link to="/motos" className="text-link">
+        <ChevronLeft size={17} /> Voltar às motocicletas
+      </Link>
+      <div className="detail-grid">
+        <div>
+          <div className="detail-photo">
+            {b.photos.length ? (
+              <img
+                src={b.photos[photo] || b.photos[0]}
+                alt={`${b.brand} ${b.model}, foto ${photo + 1}`}
+              />
+            ) : (
+              <BikePhoto bike={b} />
+            )}
+          </div>
+          {b.photos.length > 1 && (
+            <div className="thumbnails">
+              {b.photos.map((src, i) => (
+                <button
+                  key={src}
+                  onClick={() => setPhoto(i)}
+                  aria-label={`Ver foto ${i + 1}`}
+                  aria-pressed={photo === i}
+                >
+                  <img src={src} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="caption">
+            Unidade de demonstração. Fotos e dados reais serão cadastrados após
+            integração.
+          </p>
+        </div>
+        <div>
+          <span className="badge">
+            {b.condition} · {b.status}
+          </span>
+          <h1>
+            {b.brand}
+            <br />
+            {b.model}
+          </h1>
+          <p>{b.version}</p>
+          <div className="detail-price">
+            {promotionalPrice(b, state.promotions) < b.price && (
+              <del>{money(b.price)}</del>
+            )}
+            <strong>{money(promotionalPrice(b, state.promotions))}</strong>
+            <span>Preço ilustrativo, sem oferta comercial.</span>
+          </div>
+          <WhatsApp
+            message={`Olá! Vi o exemplo ${b.brand} ${b.model} na versão de revisão (${window.location.href}) e gostaria de consultar o estoque real.`}
+          >
+            Consultar disponibilidade real
+          </WhatsApp>
+          <Link to="/troca" className="button outline full">
+            Quero avaliar minha troca <RefreshCw size={18} />
+          </Link>
+          <dl className="spec-grid">
+            {[
+              ["Ano/modelo", `${b.manufacture}/${b.year}`],
+              ["Quilometragem", `${b.km.toLocaleString("pt-BR")} km`],
+              ["Cilindrada", `${b.cc} cc`],
+              ["Cor", b.color],
+              ["Combustível", b.fuel],
+              ["Condição", b.condition],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+      <div className="description">
+        <h2>Conheça os detalhes.</h2>
+        <p>{b.description}</p>
+        <ul>
+          {b.features
+            .split(";")
+            .filter(Boolean)
+            .map((f) => (
+              <li key={f}>{f.trim()}</li>
+            ))}
+        </ul>
+      </div>
+      <h2>Outros caminhos para você.</h2>
+      <div className="bike-grid">
+        {state.bikes
+          .filter((x) => available(x) && x.id !== b.id)
+          .slice(0, 3)
+          .map((b) => (
+            <BikeCard key={b.id} bike={b} />
+          ))}
+      </div>
+    </section>
+  );
+}
+export function Financing() {
+  return (
+    <section className="section editorial">
+      <h1>
+        O próximo passo
+        <br />
+        começa com uma conversa.
+      </h1>
+      <p className="lead">
+        Quer conhecer as possibilidades de financiamento para sua próxima moto?
+        A equipe da Moreira Motos pode orientar você.
+      </p>
+      <div className="info-block">
+        <h2>Condições para o seu momento.</h2>
+        <p>
+          Entrada, parcelas, taxas e prazos dependem da instituição financeira,
+          do veículo e da análise de crédito. O contato não representa proposta
+          aprovada nem garantia de financiamento.
+        </p>
+        <WhatsApp message="Olá! Gostaria de consultar as possibilidades de financiamento de uma motocicleta." />
+      </div>
+      <Link to="/motos" className="text-link">
+        Explore as motocicletas <ArrowRight size={18} />
+      </Link>
+    </section>
+  );
+}
+export function Trade() {
+  const { state } = useStore();
+  const [values, setValues] = useState({
+    model: "",
+    year: "",
+    km: "",
+    description: "",
+  });
+  return (
+    <section className="section editorial">
+      <h1>
+        Novos caminhos.
+        <br />A sua moto faz parte deles.
+      </h1>
+      <p className="lead">
+        Conte sobre seu veículo. Vamos encaminhar as informações pelo WhatsApp
+        para uma avaliação da equipe.
+      </p>
+      <form
+        className="form-panel"
+        onSubmit={(e) => {
+          e.preventDefault();
+          window.open(
+            whatsapp(
+              state.settings.whatsapp,
+              `Olá! Gostaria de avaliar minha moto para troca.\nModelo: ${values.model}\nAno: ${values.year}\nQuilometragem: ${values.km}\nDescrição: ${values.description}`,
+            ),
+            "_blank",
+            "noopener,noreferrer",
+          );
+        }}
+      >
+        <label>
+          Marca e modelo
+          <input
+            required
+            value={values.model}
+            onChange={(e) => setValues({ ...values, model: e.target.value })}
+            placeholder="Ex.: Honda CG 160"
+          />
+        </label>
+        <div className="two-col">
+          <label>
+            Ano
+            <input
+              required
+              type="number"
+              min="1950"
+              max={new Date().getFullYear() + 2}
+              value={values.year}
+              onChange={(e) => setValues({ ...values, year: e.target.value })}
+            />
+          </label>
+          <label>
+            Quilometragem
+            <input
+              required
+              type="number"
+              min="0"
+              value={values.km}
+              onChange={(e) => setValues({ ...values, km: e.target.value })}
+            />
+          </label>
+        </div>
+        <label>
+          Conte um pouco sobre a moto
+          <textarea
+            maxLength={1000}
+            value={values.description}
+            onChange={(e) =>
+              setValues({ ...values, description: e.target.value })
+            }
+            placeholder="Estado de conservação e informações relevantes. Não inclua documentos pessoais."
+          />
+        </label>
+        <p className="caption">
+          Seus dados serão enviados ao WhatsApp. A solicitação não representa
+          aceitação da troca ou fechamento de negócio.
+        </p>
+        <button className="button">
+          Solicitar avaliação pelo WhatsApp <ArrowUpRight size={18} />
+        </button>
+      </form>
+    </section>
+  );
+}
+export function About() {
+  const { state } = useStore();
+  return (
+    <section className="section editorial">
+      <h1>
+        Moreira Motos.
+        <br />
+        Sua próxima história.
+      </h1>
+      <p className="lead">{state.settings.about}</p>
+      <div className="info-block">
+        <h2>Venha conversar com a gente.</h2>
+        <p>
+          {state.settings.address ||
+            "Consulte nossa equipe para informações sobre localização e visita presencial."}
+        </p>
+        {state.settings.hours && <p>{state.settings.hours}</p>}
+        <WhatsApp />
+      </div>
+    </section>
+  );
+}
+export function Privacy() {
+  return (
+    <section className="section editorial">
+      <h1>Privacidade</h1>
+      <p>
+        Esta versão é destinada à revisão do projeto. Os exemplos e alterações
+        permanecem apenas na memória da sessão e são descartados ao recarregar a
+        página. Não insira dados pessoais reais nesta demonstração.
+      </p>
+      <h2>Contato externo</h2>
+      <p>
+        Ao usar os botões do WhatsApp ou Instagram, você acessa serviços
+        externos e fica sujeito às políticas deles. O formulário de troca
+        encaminha somente as informações preenchidas por você.
+      </p>
+      <h2>Próxima etapa</h2>
+      <p>
+        A política definitiva de tratamento, retenção e atendimento aos
+        titulares será revisada com a empresa antes da operação com dados reais.
+      </p>
+    </section>
+  );
+}

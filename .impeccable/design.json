@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T11:48:16.593636+00:00",
+  "title": "Design System: Moreira Motos",
+  "extensions": {
+    "colorMeta": {
+      "institutional-red": {
+        "role": "primary",
+        "displayName": "institutional-red",
+        "canonical": "#c91f24",
+        "tonalRamp": [
+          "oklch(15% 0.045 25)",
+          "oklch(26% 0.090 25)",
+          "oklch(38% 0.128 25)",
+          "oklch(49% 0.150 25)",
+          "oklch(61% 0.150 25)",
+          "oklch(72% 0.128 25)",
+          "oklch(84% 0.090 25)",
+          "oklch(95% 0.045 25)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "primary-hover",
+        "canonical": "#aa171d",
+        "tonalRamp": [
+          "oklch(15% 0.045 25)",
+          "oklch(26% 0.090 25)",
+          "oklch(38% 0.128 25)",
+          "oklch(49% 0.150 25)",
+          "oklch(61% 0.150 25)",
+          "oklch(72% 0.128 25)",
+          "oklch(84% 0.090 25)",
+          "oklch(95% 0.045 25)"
+        ]
+      },
+      "canvas-black": {
+        "role": "neutral",
+        "displayName": "canvas-black",
+        "canonical": "#0a0a0a",
+        "tonalRamp": [
+          "oklch(15% 0.000 25)",
+          "oklch(26% 0.000 25)",
+          "oklch(38% 0.000 25)",
+          "oklch(49% 0.000 25)",
+          "oklch(61% 0.000 25)",
+          "oklch(72% 0.000 25)",
+          "oklch(84% 0.000 25)",
+          "oklch(95% 0.000 25)"
+        ]
+      },
+      "graphite-panel": {
+        "role": "neutral",
+        "displayName": "graphite-panel",
+        "canonical": "#191919",
+        "tonalRamp": [
+          "oklch(15% 0.000 25)",
+          "oklch(26% 0.000 25)",
+          "oklch(38% 0.000 25)",
+          "oklch(49% 0.000 25)",
+          "oklch(61% 0.000 25)",
+          "oklch(72% 0.000 25)",
+          "oklch(84% 0.000 25)",
+          "oklch(95% 0.000 25)"
+        ]
+      },
+      "graphite-card": {
+        "role": "neutral",
+        "displayName": "graphite-card",
+        "canonical": "#171717",
+        "tonalRamp": [
+          "oklch(15% 0.000 25)",
+          "oklch(26% 0.000 25)",
+          "oklch(38% 0.000 25)",
+          "oklch(49% 0.000 25)",
+          "oklch(61% 0.000 25)",
+          "oklch(72% 0.000 25)",
+          "oklch(84% 0.000 25)",
+          "oklch(95% 0.000 25)"
+        ]
+      },
+      "control-background": {
+        "role": "neutral",
+        "displayName": "control-background",
+        "canonical": "#111",
+        "tonalRamp": [
+          "oklch(15% 0.000 25)",
+          "oklch(26% 0.000 25)",
+          "oklch(38% 0.000 25)",
+          "oklch(49% 0.000 25)",
+          "oklch(61% 0.000 25)",
+          "oklch(72% 0.000 25)",
+          "oklch(84% 0.000 25)",
+          "oklch(95% 0.000 25)"
+        ]
+      },
+      "divider": {
+        "role": "neutral",
+        "displayName": "divider",
+        "canonical": "#303030",
+        "tonalRamp": [
+          "oklch(15% 0.000 25)",
+          "oklch(26% 0.000 25)",
+          "oklch(38% 0.000 25)",
+          "oklch(49% 0.000 25)",
+          "oklch(61% 0.000 25)",
+          "oklch(72% 0.000 25)",
+          "oklch(84% 0.000 25)",
+          "oklch(95% 0.000 25)"
+        ]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "text-primary",
+        "canonical": "#f6f6f6",
+        "tonalRamp": [
+          "oklch(15% 0.000 25)",
+          "oklch(26% 0.000 25)",
+          "oklch(38% 0.000 25)",
+          "oklch(49% 0.000 25)",
+          "oklch(61% 0.000 25)",
+          "oklch(72% 0.000 25)",
+          "oklch(84% 0.000 25)",
+          "oklch(95% 0.000 25)"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "text-muted",
+        "canonical": "#b1b1b1",
+        "tonalRamp": [
+          "oklch(15% 0.000 25)",
+          "oklch(26% 0.000 25)",
+          "oklch(38% 0.000 25)",
+          "oklch(49% 0.000 25)",
+          "oklch(61% 0.000 25)",
+          "oklch(72% 0.000 25)",
+          "oklch(84% 0.000 25)",
+          "oklch(95% 0.000 25)"
+        ]
+      },
+      "text-on-action": {
+        "role": "neutral",
+        "displayName": "text-on-action",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.000 25)",
+          "oklch(26% 0.000 25)",
+          "oklch(38% 0.000 25)",
+          "oklch(49% 0.000 25)",
+          "oklch(61% 0.000 25)",
+          "oklch(72% 0.000 25)",
+          "oklch(84% 0.000 25)",
+          "oklch(95% 0.000 25)"
+        ]
+      },
+      "focus-rose": {
+        "role": "semantic",
+        "displayName": "focus-rose",
+        "canonical": "#f27c80",
+        "tonalRamp": [
+          "oklch(15% 0.045 25)",
+          "oklch(26% 0.090 25)",
+          "oklch(38% 0.128 25)",
+          "oklch(49% 0.150 25)",
+          "oklch(61% 0.150 25)",
+          "oklch(72% 0.128 25)",
+          "oklch(84% 0.090 25)",
+          "oklch(95% 0.045 25)"
+        ]
+      },
+      "error-rose": {
+        "role": "semantic",
+        "displayName": "error-rose",
+        "canonical": "#ff969a",
+        "tonalRamp": [
+          "oklch(15% 0.045 25)",
+          "oklch(26% 0.090 25)",
+          "oklch(38% 0.128 25)",
+          "oklch(49% 0.150 25)",
+          "oklch(61% 0.150 25)",
+          "oklch(72% 0.128 25)",
+          "oklch(84% 0.090 25)",
+          "oklch(95% 0.045 25)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "display",
+        "purpose": "Manchetes de página."
+      },
+      "headline": {
+        "displayName": "headline",
+        "purpose": "Títulos de seção."
+      },
+      "title": {
+        "displayName": "title",
+        "purpose": "Títulos de conteúdo."
+      },
+      "body": {
+        "displayName": "body",
+        "purpose": "Texto corrido."
+      },
+      "label": {
+        "displayName": "label",
+        "purpose": "Rótulos dos campos."
+      },
+      "button": {
+        "displayName": "button",
+        "purpose": "Ações principais."
+      }
+    },
+    "shadows": [
+      {
+        "name": "whatsapp",
+        "value": "0 5px 20px #0005",
+        "purpose": "Atalho flutuante."
+      },
+      {
+        "name": "toast",
+        "value": "0 8px 40px #0007",
+        "purpose": "Aviso temporário."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button-background",
+        "value": "background .18s",
+        "purpose": "Hover de botão."
+      },
+      {
+        "name": "sidebar-transform",
+        "value": "transform .2s",
+        "purpose": "Menu lateral mobile."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile-max",
+        "value": "760px"
+      },
+      {
+        "name": "compact-max",
+        "value": "1150px"
+      },
+      {
+        "name": "wide-min",
+        "value": "1550px"
+      }
+    ],
+    "focus": {
+      "value": "3px solid #f27c80",
+      "offset": "4px"
+    },
+    "reducedMotion": "Disable animation and transition; scroll-behavior: auto.",
+    "tonalRampPurpose": "Synthesized OKLCH preview ramps only; canonical colors above are the application values."
+  },
+  "components": [
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal.",
+      "html": "<button class=\"ds-button\">Ver motocicletas</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;gap:12px;background:var(--red,#c91f24);border:1px solid var(--red,#c91f24);color:#fff;padding:15px 23px;border-radius:5px;font:600 15px Barlow,sans-serif;min-height:48px;box-sizing:border-box;cursor:pointer;transition:background .18s}.ds-button:hover,.ds-button:active:hover{background:#aa171d;border-color:#aa171d}.ds-button:focus-visible{outline:3px solid #f27c80;outline-offset:4px}.ds-button:disabled{cursor:not-allowed;opacity:.5}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}"
+    },
+    {
+      "name": "Botão de contorno",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Ação complementar.",
+      "html": "<button class=\"ds-button ds-outline\">Limpar filtros</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;gap:12px;background:var(--red,#c91f24);border:1px solid var(--red,#c91f24);color:#fff;padding:15px 23px;border-radius:5px;font:600 15px Barlow,sans-serif;min-height:48px;box-sizing:border-box;cursor:pointer;transition:background .18s}.ds-button:hover,.ds-button:active:hover{background:#aa171d;border-color:#aa171d}.ds-button:focus-visible{outline:3px solid #f27c80;outline-offset:4px}.ds-button:disabled{cursor:not-allowed;opacity:.5}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}.ds-outline{background:transparent;border-color:#4c4c4c}.ds-outline:hover,.ds-outline:active:hover{background:#252525;border-color:#4c4c4c}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Entrada com rótulo explícito.",
+      "html": "<label class=\"ds-label\">Modelo<input class=\"ds-input\" placeholder=\"Busque um modelo\"></label>",
+      "css": ".ds-label{display:flex;flex-direction:column;gap:9px;color:#d6d6d6;font:500 13px Barlow,sans-serif}.ds-input{width:100%;box-sizing:border-box;background:#111;border:1px solid #3c3c3c;border-radius:5px;color:#fafafa;padding:12px 13px;min-height:45px;font:inherit;caret-color:#f55}.ds-input::placeholder{color:#969696}.ds-input:hover,.ds-input:active{border-color:#3c3c3c}.ds-input:focus-visible{outline:3px solid #f27c80;outline-offset:4px}"
+    },
+    {
+      "name": "Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Contexto ou estado textual.",
+      "html": "<span class=\"ds-badge\">Disponível</span>",
+      "css": ".ds-badge{display:inline-flex;padding:6px 9px;background:#252525;border:1px solid #3b3b3b;color:#ddd;border-radius:4px;font:11px Barlow,sans-serif;white-space:nowrap}"
+    },
+    {
+      "name": "Navegação lateral",
+      "kind": "nav",
+      "description": "Navegação da gestão com item atual.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Gestão\"><a class=\"ds-active\" href=\"#\" aria-current=\"page\">Visão geral</a><a href=\"#\">Estoque</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:5px;background:#0a0a0a;padding:18px;font:14px Barlow,sans-serif}.ds-nav a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:6px;color:#b8b8b8;text-decoration:none}.ds-nav a:hover,.ds-nav a:active:hover{background:#1c1c1c}.ds-nav a.ds-active{background:#331719;color:#ffb6b9}.ds-nav a:focus-visible{outline:3px solid #f27c80;outline-offset:4px}"
+    },
+    {
+      "name": "Métrica",
+      "kind": "card",
+      "refersTo": "metric",
+      "description": "Indicador operacional com números tabulares.",
+      "html": "<article class=\"ds-metric\"><span>Motocicletas disponíveis</span><strong>12</strong><small>Exemplo de apresentação</small></article>",
+      "css": ".ds-metric{padding:24px 20px;background:#191919;border:1px solid #303030;border-radius:10px;display:flex;flex-direction:column;gap:14px;font-family:Barlow,sans-serif;color:#f6f6f6}.ds-metric>span{font-size:12px;color:#b9b9b9}.ds-metric strong{font-family:\"Barlow Condensed\",sans-serif;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}.ds-metric small{font-size:11px;color:#999;line-height:1.4}"
+    },
+    {
+      "name": "Cartão de motocicleta",
+      "kind": "card",
+      "refersTo": "bike-card",
+      "description": "Cartão de catálogo com estado sem foto.",
+      "html": "<article class=\"ds-bike\"><div class=\"ds-photo\">Foto do veículo a cadastrar</div><div class=\"ds-content\"><span>Marca</span><h3>Modelo de demonstração</h3><p>Ano · Quilometragem · Cilindrada</p><div class=\"ds-bottom\"><strong>R$ 18.900</strong><a href=\"#\" aria-label=\"Ver detalhes\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M7 17 17 7M7 7h10v10\"/></svg></a></div></div></article>",
+      "css": ".ds-bike{background:#171717;border:1px solid #2c2c2c;border-radius:12px;overflow:hidden;font-family:Barlow,sans-serif;color:#f6f6f6;max-width:410px}.ds-photo{aspect-ratio:1.65;display:flex;align-items:center;justify-content:center;background:#1c1c1c;color:#b1b1b1;font-size:11px}.ds-content{padding:23px}.ds-content>span,.ds-content p{font-size:13px;color:#b1b1b1}.ds-content h3{font:600 29px/1.2 \"Barlow Condensed\",sans-serif;margin:4px 0 12px}.ds-content p{margin-bottom:22px}.ds-bottom{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #303030;padding-top:19px}.ds-bottom strong{font-size:23px;font-weight:600}.ds-bottom a{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:1px solid #444;color:inherit}.ds-bottom a:hover,.ds-bottom a:active:hover{background:var(--red,#c91f24);border-color:var(--red,#c91f24)}.ds-bottom a:focus-visible{outline:3px solid #f27c80;outline-offset:4px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Showroom em grafite",
+    "overview": "Um showroom digital escuro coloca as motocicletas em primeiro plano. Preto e grafite criam continuidade entre fotografia, apresentação e interface; o vermelho institucional destaca ações e orientação.\n\nA apresentação pública usa manchetes condensadas e espaço amplo. A gestão mantém a mesma identidade com superfícies delimitadas, tipografia funcional e números alinhados. A direção evita linguagem de corrida e preserva o logo original quando fornecido.",
+    "keyCharacteristics": [
+      "Preto e grafite com vermelho institucional.",
+      "Barlow Condensed nas manchetes; Barlow na interface.",
+      "Bordas discretas, botões sólidos e fotografia como protagonista.",
+      "Foco visível, layout responsivo e movimento reduzido."
+    ],
+    "rules": [],
+    "dos": [
+      "Do usar #c91f24 como vermelho institucional e #0a0a0a como fundo principal.",
+      "Do manter Barlow Condensed nas manchetes e Barlow nos controles.",
+      "Do preservar o foco de 3px em #f27c80 com afastamento de 4px.",
+      "Do respeitar prefers-reduced-motion e preservar o logo original."
+    ],
+    "donts": [
+      "Don't substituir a direção preta e vermelha por uma estética de corrida.",
+      "Don't aplicar sombras de elevação aos painéis que usam apenas bordas e contraste tonal.",
+      "Don't remover rótulos, mensagens de erro ou indicadores de navegação ativa."
+    ]
+  }
+}
