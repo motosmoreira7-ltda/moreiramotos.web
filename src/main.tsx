@@ -65,6 +65,7 @@ import "@fontsource/barlow/600.css";
 import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
 import "./styles.css";
+import "./refinement.css";
 function ScrollReset() {
   const { pathname } = useLocation();
   React.useEffect(() => {
