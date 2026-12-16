@@ -122,9 +122,10 @@ export async function uploadMotorcycleImages(motorcycleId: string, files: File[]
 
 export async function loadPublicSettings(): Promise<Partial<Settings>> {
   const client = requireSupabase();
-  const { data: storefront, error } = await client.from("storefront_settings").select("name, whatsapp, instagram, address, hours, about, logo_path, low_stock_threshold").maybeSingle();
+  const { data: storefront, error } = await client.from("storefront_settings").select("name, whatsapp, instagram, address, hours, about, logo_path").maybeSingle();
   if (error) { logSupabaseError("Falha ao carregar configurações públicas", { code: error.code, message: error.message, details: error.details, hint: error.hint }); throw error; }
-  return storefront ? companySettingsFromRow(storefront) : {};
+  if (!storefront) throw new Error("Configurações públicas não encontradas.");
+  return { name: storefront.name, whatsapp: storefront.whatsapp, instagram: storefront.instagram, address: storefront.address, hours: storefront.hours, about: storefront.about, logo: publicStorageUrl(storefront.logo_path) };
 }
 
 export async function loadPublicData(): Promise<Bike[]> {
