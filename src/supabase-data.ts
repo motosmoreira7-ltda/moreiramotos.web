@@ -21,6 +21,7 @@ type CatalogRow = {
 };
 type CatalogImageRow = { motorcycle_id: string; public_url: string | null; storage_path: string; sort_order: number };
 type MotorcycleRow = CatalogRow & { kilometers: number; cost_cents: number; status: string; deleted_at: string | null };
+type CompanySettingsRow = { name: string; whatsapp: string; instagram: string; address: string; hours: string; about: string; logo_path: string | null; low_stock_threshold: number };
 
 function logSupabaseError(context: string, error: { code?: string; message?: string; details?: string; hint?: string }) {
   if (import.meta.env.DEV) console.error(context, {
@@ -33,6 +34,10 @@ export function publicStorageUrl(path: string | null | undefined) {
   if (/^https?:\/\//i.test(path)) return path;
   const client = requireSupabase();
   return client.storage.from("moreira-public").getPublicUrl(path).data.publicUrl;
+}
+
+export function companySettingsFromRow(row: CompanySettingsRow, logo = publicStorageUrl(row.logo_path)): Partial<Settings> {
+  return { name: row.name, whatsapp: row.whatsapp, instagram: row.instagram, address: row.address, hours: row.hours, about: row.about, logo, lowStock: row.low_stock_threshold };
 }
 
 const statusToDb: Record<Status, string> = { "Disponível": "available", "Em negociação": "negotiating", Reservado: "reserved", Vendido: "sold", Indisponível: "unavailable", Arquivado: "archived" };
@@ -145,8 +150,18 @@ export async function loadPublicData(): Promise<{ bikes: Bike[]; settings: Parti
       photos: imageRows.filter((image) => image.motorcycle_id === row.id).map((image) => image.public_url ?? image.storage_path),
       created: row.created_at.slice(0, 10),
     })),
-    settings: storefront ? { name: storefront.name, whatsapp: storefront.whatsapp, instagram: storefront.instagram, address: storefront.address, hours: storefront.hours, about: storefront.about, logo: publicStorageUrl(storefront.logo_path), lowStock: storefront.low_stock_threshold } : {},
+    settings: storefront ? companySettingsFromRow(storefront) : {},
   };
+}
+
+export async function loadCompanySettings(): Promise<Partial<Settings>> {
+  const { data, error } = await requireSupabase()
+    .from("company_settings")
+    .select("name, whatsapp, instagram, address, hours, about, logo_path, low_stock_threshold")
+    .eq("singleton_key", "default")
+    .single();
+  if (error) { logSupabaseError("Falha ao carregar company_settings", error); throw error; }
+  return companySettingsFromRow(data as CompanySettingsRow);
 }
 
 export async function loadPaymentSettings(): Promise<PaymentSettings> {

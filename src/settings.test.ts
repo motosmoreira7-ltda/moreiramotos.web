@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companySettingsPayload, paymentSettingsRows, validateCompanyLogo } from "./supabase-data";
+import { companySettingsFromRow, companySettingsPayload, paymentSettingsRows, validateCompanyLogo } from "./supabase-data";
 import { validatePaymentSettings } from "./simulation";
 import type { PaymentSettings } from "./domain";
 
@@ -29,5 +29,11 @@ describe("configurações", () => {
     const rows = paymentSettingsRows(settings.payment, "user-id");
     expect(rows.find((row) => row.method === "financing")).toMatchObject({ min_entry_cents: 200000, monthly_rate_percent: 1.5, max_installments: 1 });
     expect(rows.find((row) => row.method === "card")).toMatchObject({ max_installments: 1 });
+  });
+
+  it("mapeia company_settings remoto para o formulário após cold start", () => {
+    expect(companySettingsFromRow({ name: "Moreira Motos", whatsapp: "88981518594", instagram: "https://www.instagram.com/moreira_motos7/", address: "Av. Odilon Aguiar - 178, Centro", hours: "Segunda a Quinta", about: "", logo_path: "branding/test-logo.png", low_stock_threshold: 0 }, "https://project.supabase.co/storage/v1/object/public/moreira-public/branding/test-logo.png")).toEqual({
+      name: "Moreira Motos", whatsapp: "88981518594", instagram: "https://www.instagram.com/moreira_motos7/", address: "Av. Odilon Aguiar - 178, Centro", hours: "Segunda a Quinta", about: "", logo: "https://project.supabase.co/storage/v1/object/public/moreira-public/branding/test-logo.png", lowStock: 0,
+    });
   });
 });

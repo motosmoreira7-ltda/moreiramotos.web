@@ -449,6 +449,9 @@ export function Configuration() {
   useEffect(() => {
     if (!dirty && !sessionStorage.getItem(draftKey)) setForm(state.settings);
   }, [state.settings, dirty, draftKey]);
+  useEffect(() => {
+    if (!dirty && !sessionStorage.getItem(draftKey)) setLogoPreview(state.settings.logo);
+  }, [state.settings.logo, dirty, draftKey]);
   useEffect(() => () => { if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview); }, [logoPreview]);
   function updateField<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     const next = { ...form, [key]: value };
