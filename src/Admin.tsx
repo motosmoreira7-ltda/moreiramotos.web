@@ -175,9 +175,9 @@ export function AdminLayout() {
           </span>
           <div className="user-menu">
             <span className="avatar">{role === "owner" ? "GM" : "VE"}</span>
-            <span className="caption">{profile?.display_name}</span>
-            <button className="text-button" type="button" onClick={() => void signOut().then(() => navigate("/acesso"))} aria-label="Sair">
-              <LogOut size={19} />
+            <span className="user-email caption" title={profile?.display_name}>{profile?.display_name}</span>
+            <button className="logout-button" type="button" onClick={() => void signOut().then(() => navigate("/acesso"))}>
+              <LogOut size={17} aria-hidden="true" /> Sair
             </button>
           </div>
         </header>
