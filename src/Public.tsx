@@ -25,6 +25,7 @@ import {
   CreditCard,
   Landmark,
   Zap,
+  LockKeyhole,
 } from "lucide-react";
 import { useStore } from "./store";
 import { available, money, promotionalPrice, slug, whatsapp } from "./domain";
@@ -91,7 +92,7 @@ export function PublicLayout() {
               <li><Landmark size={17} aria-hidden="true" /> Financiamento</li>
             </ul>
           </div>
-          <div>
+          <div className="footer-contact">
             <h3>Vamos conversar</h3>
             <WhatsApp className="text-link">{s.whatsapp || "Falar no WhatsApp"}</WhatsApp>
             {s.instagram && (
@@ -113,6 +114,7 @@ export function PublicLayout() {
             )}
           </div>
         </div>
+        <div className="footer-security"><h3>Segurança</h3><div><LockKeyhole size={20} aria-hidden="true" /><span><strong>Conexão HTTPS</strong><small>Conexão criptografada com o site</small></span></div></div>
         <div className="footer-bottom">
           <span>
             © {new Date().getFullYear()} {s.name}.
