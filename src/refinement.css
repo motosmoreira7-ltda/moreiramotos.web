@@ -37,13 +37,25 @@ input[type=checkbox] { accent-color: var(--brand-action); }
 .whatsapp-action.button, .floating-whatsapp { background: var(--whatsapp); color: #082d18; border-color: var(--whatsapp); }
 .whatsapp-action.button:hover, .floating-whatsapp:hover { background: var(--whatsapp-hover); color: #082d18; border-color: var(--whatsapp-hover); }
 .floating-whatsapp { min-height: 48px; font-size: 14px; }
-.footer-main { grid-template-columns: 1.4fr 1fr 1fr 1.5fr; gap: clamp(24px, 4vw, 64px); }
-.footer-main p { display: flex; align-items: flex-start; gap: 10px; }
+.footer-main { max-width: 1280px; margin-inline: auto; padding: 56px 24px; grid-template-columns: 1.2fr 1fr 1.1fr 1.45fr; gap: clamp(24px, 3vw, 44px); }
+.footer-main h3 { color: var(--foreground); font-size: 16px; margin: 0 0 20px; }
+.footer-main p, .footer-main a:not(.brand), .footer-payments li { font-size: 15px; line-height: 1.55; color: var(--secondary); }
+.footer-main p, .footer-main a:not(.brand), .footer-payments li { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; }
+.footer-main svg, .footer-payments svg { flex: 0 0 17px; margin-top: 3px; }
+.footer-main a:not(.brand) { transition: color .18s; }
+.footer-main a:not(.brand):hover { color: var(--foreground); }
+.footer-main .whatsapp-action:hover { color: var(--whatsapp); }
+.footer-payments { padding: 0; margin: 0; list-style: none; }
+.footer-bottom { max-width: 1232px; margin-inline: auto; padding: 22px 0 32px; align-items: center; }
+.footer-credit { margin-left: auto; }
+.footer-credit strong { color: var(--foreground); letter-spacing: .05em; }
 select { appearance: none; padding-right: 2.75rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23eeeeee' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; }
 button, .button { transition: background-color .18s, border-color .18s, color .18s, transform .12s; }
 button:active:not(:disabled), .button:active { transform: scale(.98); }
 @media (max-width: 1150px) { .footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .footer-main { grid-template-columns: 1fr; } }
+@media (max-width: 1280px) { .footer-bottom { margin-inline: 24px; } }
+@media (max-width: 760px) { .footer-main { gap: 30px; padding: 42px 20px; } .footer-bottom { margin-inline: 20px; flex-wrap: wrap; gap: 12px 20px; } .footer-credit { margin-left: 0; } }
 .panel, .metric, .bike-card, .payment-method-card { border-color: var(--border); border-radius: var(--radius-panel); }
 .panel { padding: var(--space-lg); }
 .admin-content .page-title { margin-bottom: var(--space-xl); gap: var(--space-lg); }

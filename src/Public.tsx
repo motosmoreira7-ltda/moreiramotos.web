@@ -21,6 +21,10 @@ import {
   Instagram,
   MapPin,
   Clock,
+  Banknote,
+  CreditCard,
+  Landmark,
+  Zap,
 } from "lucide-react";
 import { useStore } from "./store";
 import { available, money, promotionalPrice, slug, whatsapp } from "./domain";
@@ -80,7 +84,12 @@ export function PublicLayout() {
           </div>
           <div>
             <h3>Formas de pagamento</h3>
-            <p>Pix</p><p>Dinheiro</p><p>Cartão de crédito</p><p>Financiamento</p>
+            <ul className="footer-payments">
+              <li><Zap size={17} aria-hidden="true" /> Pix</li>
+              <li><Banknote size={17} aria-hidden="true" /> Dinheiro</li>
+              <li><CreditCard size={17} aria-hidden="true" /> Cartão de crédito</li>
+              <li><Landmark size={17} aria-hidden="true" /> Financiamento</li>
+            </ul>
           </div>
           <div>
             <h3>Vamos conversar</h3>
@@ -108,8 +117,8 @@ export function PublicLayout() {
           <span>
             © {new Date().getFullYear()} {s.name}.
           </span>
-          <span>Informações institucionais atualizadas pelo gestor</span>
           <Link to="/privacidade">Privacidade</Link>
+          <span className="footer-credit">Desenvolvido por <strong>NEXORA</strong></span>
         </div>
       </footer>
       <WhatsApp className="floating-whatsapp">Conversar</WhatsApp>
