@@ -221,6 +221,11 @@ textarea {
   height: 62px;
   object-fit: contain;
 }
+.brand-placeholder {
+  display: block;
+  width: 170px;
+  height: 62px;
+}
 .public-header {
   height: 99px;
   display: flex;

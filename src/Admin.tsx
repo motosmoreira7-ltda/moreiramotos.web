@@ -118,6 +118,7 @@ export function Access() {
 }
 export function AdminLayout() {
   const { role, loading, isAuthenticated, profile, signOut } = useAuth();
+  const { state } = useStore();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   if (loading) return <div className="empty" role="status">Carregando sessão…</div>;
@@ -170,7 +171,7 @@ export function AdminLayout() {
             {open ? <X /> : <Menu />}
           </button>
           <span>
-            Moreira Motos <span className="muted">/ Gestão comercial</span>
+            {state.settings.name} <span className="muted">/ Gestão comercial</span>
           </span>
           <div className="user-menu">
             <span className="avatar">{role === "owner" ? "GM" : "VE"}</span>

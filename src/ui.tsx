@@ -1,14 +1,20 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, Camera as BikeIcon, MessageCircle, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useStore } from "./store";
+import { isAdminRoute, isPublicRoute } from "./public-bootstrap";
 import { money, promotionalPrice, slug, whatsapp, type Bike } from "./domain";
 export function Brand() {
-  const { state } = useStore();
+  const { state, settingsStatus } = useStore();
+  const { pathname } = useLocation();
+  const settingsRoute = isPublicRoute(pathname) || isAdminRoute(pathname);
+  const waitingForSettings = settingsRoute && (settingsStatus === "not-loaded" || settingsStatus === "loading");
   return (
     <Link to="/" className="brand" aria-label="Moreira Motos — início">
       {state.settings.logo ? (
         <img src={state.settings.logo} alt="Moreira Motos" />
+      ) : waitingForSettings ? (
+        <span className="brand-placeholder" aria-hidden="true" />
       ) : (
         <span>
           MOREIRA<span>MOTOS</span>
@@ -17,6 +23,11 @@ export function Brand() {
       )}
     </Link>
   );
+}
+
+export function instagramLabel(value: string) {
+  if (!value) return "Instagram";
+  return value.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "@").replace(/\/$/, "");
 }
 export function WhatsApp({
   children = "Falar no WhatsApp",

@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { useStore } from "./store";
 import { available, money, promotionalPrice, slug, whatsapp } from "./domain";
-import { Brand, WhatsApp, BikeCard, BikePhoto, Empty } from "./ui";
+import { Brand, WhatsApp, BikeCard, BikePhoto, Empty, instagramLabel } from "./ui";
 import { SimulationPanel } from "./Simulation";
 export function selectHomeBikes<T extends { id: string; featured: boolean }>(bikes: T[], limit = 3) {
   return [...bikes.filter((bike) => bike.featured), ...bikes.filter((bike) => !bike.featured)]
@@ -81,10 +81,12 @@ export function PublicLayout() {
           </div>
           <div>
             <h3>Vamos conversar</h3>
-            <WhatsApp className="text-link">(88) 98151-8594</WhatsApp>
-            <a href={s.instagram} target="_blank" rel="noreferrer">
-              <Instagram size={16} /> @moreira_motos7
-            </a>
+            <WhatsApp className="text-link">{s.whatsapp || "Falar no WhatsApp"}</WhatsApp>
+            {s.instagram && (
+              <a href={s.instagram} target="_blank" rel="noreferrer">
+                <Instagram size={16} /> {instagramLabel(s.instagram)}
+              </a>
+            )}
             {s.address && (
               <p>
                 <MapPin size={16} />

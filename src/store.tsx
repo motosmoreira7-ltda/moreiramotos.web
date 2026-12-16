@@ -15,6 +15,7 @@ interface Context {
   notify: (s: string) => void;
   publicStatus: "not-loaded" | "loading" | "loaded" | "error";
   inventoryStatus: "not-loaded" | "loading" | "loaded" | "error";
+  settingsStatus: "not-loaded" | "loading" | "loaded" | "error";
   refreshPublic: () => Promise<void>;
 }
 const Store = createContext<Context>(null!);
@@ -38,6 +39,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [notice, notify] = useState("");
   const [publicStatus, setPublicStatus] = useState<Context["publicStatus"]>("not-loaded");
   const [inventoryStatus, setInventoryStatus] = useState<Context["inventoryStatus"]>("not-loaded");
+  const [settingsStatus, setSettingsStatus] = useState<Context["settingsStatus"]>("not-loaded");
   const publicRequest = useRef(0);
   const adminRequest = useRef(0);
   const { pathname } = useLocation();
@@ -46,11 +48,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const refreshPublic = useCallback(async () => {
     const requestId = ++publicRequest.current;
     setPublicStatus("loading");
-    void loadPublicSettings()
-      .then((settings) => {
-        if (requestId === publicRequest.current) setState((current) => ({ ...current, settings: { ...current.settings, ...settings } }));
-      })
-      .catch(() => undefined);
     try {
       const bikes = await loadPublicData();
       if (requestId !== publicRequest.current) return;
@@ -79,6 +76,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let active = true;
     if (!publicRoute) return () => { active = false; };
     void refreshPublic();
+    setSettingsStatus("loading");
+    void loadPublicSettings()
+      .then((settings) => {
+        if (!active) return;
+        setState((current) => ({ ...current, settings: { ...current.settings, ...settings } }));
+        setSettingsStatus("loaded");
+      })
+      .catch(() => active && setSettingsStatus("error"));
     if (isAuthenticated) void loadPaymentSettings().then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } }))).catch(() => undefined);
     return () => { active = false; };
   }, [isAuthenticated, publicRoute, refreshPublic]);
@@ -87,9 +92,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [adminRoute, isAuthenticated, refreshAdminInventory]);
   useEffect(() => {
     if (!isAuthenticated || !adminRoute) return;
+    setSettingsStatus("loading");
     void loadCompanySettings()
-      .then((settings) => setState((current) => ({ ...current, settings: { ...current.settings, ...settings } })))
-      .catch(() => undefined);
+      .then((settings) => {
+        setState((current) => ({ ...current, settings: { ...current.settings, ...settings } }));
+        setSettingsStatus("loaded");
+      })
+      .catch(() => setSettingsStatus("error"));
   }, [adminRoute, isAuthenticated]);
   function change(action: string, fn: (s: State) => State, notifyUser = true) {
     const next = fn(state);
@@ -122,6 +131,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         notify,
         publicStatus,
         inventoryStatus,
+        settingsStatus,
         refreshPublic,
       }}
     >

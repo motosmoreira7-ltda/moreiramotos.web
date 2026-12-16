@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isAdminRoute, isPublicRoute } from "./public-bootstrap";
+import { instagramLabel } from "./ui";
 
 describe("bootstrap público", () => {
   it("carrega Home, catálogo e detalhe em cold start", () => {
@@ -20,5 +21,9 @@ describe("bootstrap público", () => {
     expect(isAdminRoute("/painel/estoque")).toBe(true);
     expect(isAdminRoute("/painel/configuracoes")).toBe(true);
     expect(isAdminRoute("/motos")).toBe(false);
+  });
+  it("deriva o identificador do Instagram da configuração persistida", () => {
+    expect(instagramLabel("https://www.instagram.com/moreira_motos7/")).toBe("@moreira_motos7");
+    expect(instagramLabel("")).toBe("Instagram");
   });
 });
