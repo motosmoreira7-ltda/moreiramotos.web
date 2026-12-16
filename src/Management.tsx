@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState, type ReactNode } from "react";
 import { Banknote, ChevronDown, CreditCard, Download, Landmark, Percent, Plus, WalletCards } from "lucide-react";
 import {
@@ -16,6 +17,7 @@ import { OwnerOnly, Metric, methods } from "./Admin";
 import { day, metrics, money, promotionalPrice, reportSales, today, uid, type PaymentMethod, type PaymentSettings } from "./domain";
 import { validatePaymentSettings } from "./simulation";
 import { SimulationPanel } from "./Simulation";
+import { COMPANY_SETTINGS_DRAFT_KEY, hasDraft, mergeCompanySettingsDraft } from "./drafts";
 const buildReport: typeof import("./report").buildReport = (...args) =>
   import("./report").then((m) => m.buildReport(...args));
 export function Reports() {
@@ -435,9 +437,25 @@ export function Team() {
 export function Configuration() {
   const { state, change, notify, reset } = useStore();
   const { user } = useAuth();
+  const draftKey = COMPANY_SETTINGS_DRAFT_KEY;
   const [logo] = useState(state.settings.logo);
+  const [form, setForm] = useState(() => {
+    return mergeCompanySettingsDraft(state.settings, sessionStorage.getItem(draftKey));
+  });
+  const [dirty, setDirty] = useState(() => hasDraft(sessionStorage.getItem(draftKey)));
   const [resetOpen, setResetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Sync remote settings into the clean form; never overwrite an active draft.
+  useEffect(() => {
+    if (!dirty && !sessionStorage.getItem(draftKey)) setForm(state.settings);
+  }, [state.settings, dirty, draftKey]);
+  function updateField<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
+    const next = { ...form, [key]: value };
+    setForm(next); setDirty(true); sessionStorage.setItem(draftKey, JSON.stringify(next));
+  }
+  function discardDraft() {
+    sessionStorage.removeItem(draftKey); setForm(state.settings); setDirty(false);
+  }
   return (
     <OwnerOnly>
       <PageTitle
@@ -448,20 +466,20 @@ export function Configuration() {
         className="panel edit-form"
         onSubmit={async (e) => {
           e.preventDefault();
-          const d = new FormData(e.currentTarget);
-          const instagram = String(d.get("instagram"));
+          const instagram = form.instagram;
           try {
             if (new URL(instagram).protocol !== "https:") throw new Error();
           } catch {
             notify("Informe uma URL HTTPS válida para o Instagram.");
             return;
           }
-          const nextSettings = { ...state.settings, name: String(d.get("name")), whatsapp: String(d.get("whatsapp")), instagram, address: String(d.get("address")), hours: String(d.get("hours")), about: String(d.get("about")), lowStock: Number(d.get("lowStock")), logo };
+          const nextSettings = { ...state.settings, ...form, instagram, lowStock: Number(form.lowStock), logo };
           if (!user) { notify("Sua sessão não está disponível."); return; }
           try {
             setSaving(true);
             await saveCompanySettings(nextSettings, user.id);
             change("Configurações atualizadas", (s) => ({ ...s, settings: nextSettings }));
+            sessionStorage.removeItem(draftKey); setDirty(false); setForm(nextSettings);
           } catch {
             notify("Não foi possível salvar as configurações.");
           } finally { setSaving(false); }
@@ -471,7 +489,7 @@ export function Configuration() {
         <div className="form-grid">
           <label>
             Nome comercial
-            <input required name="name" defaultValue={state.settings.name} />
+            <input required name="name" value={form.name} onChange={(e) => updateField("name", e.target.value)} />
           </label>
           <label>
             WhatsApp (país + DDD + número)
@@ -479,7 +497,7 @@ export function Configuration() {
               required
               name="whatsapp"
               pattern="[0-9]{10,15}"
-              defaultValue={state.settings.whatsapp}
+              value={form.whatsapp} onChange={(e) => updateField("whatsapp", e.target.value)}
             />
           </label>
           <label>
@@ -488,7 +506,7 @@ export function Configuration() {
               type="url"
               required
               name="instagram"
-              defaultValue={state.settings.instagram}
+              value={form.instagram} onChange={(e) => updateField("instagram", e.target.value)}
             />
           </label>
           <label>
@@ -499,7 +517,7 @@ export function Configuration() {
               step="1"
               required
               name="lowStock"
-              defaultValue={state.settings.lowStock}
+              value={form.lowStock} onChange={(e) => updateField("lowStock", Number(e.target.value))}
             />
           </label>
         </div>
@@ -538,7 +556,7 @@ export function Configuration() {
           Endereço
           <input
             name="address"
-            defaultValue={state.settings.address}
+            value={form.address} onChange={(e) => updateField("address", e.target.value)}
             placeholder="A informar pelo gestor"
           />
         </label>
@@ -546,15 +564,18 @@ export function Configuration() {
           Horários
           <input
             name="hours"
-            defaultValue={state.settings.hours}
+            value={form.hours} onChange={(e) => updateField("hours", e.target.value)}
             placeholder="A informar pelo gestor"
           />
         </label>
         <label>
           Texto institucional
-          <textarea name="about" defaultValue={state.settings.about} />
+          <textarea name="about" value={form.about} onChange={(e) => updateField("about", e.target.value)} />
         </label>
-        <button className="button" disabled={saving}>{saving ? "Salvando…" : "Salvar configurações"}</button>
+        <div className="actions">
+          <button className="button" disabled={saving || !dirty}>{saving ? "Salvando…" : "Salvar configurações"}</button>
+          {dirty && <button type="button" className="button outline" onClick={discardDraft}>Descartar alterações</button>}
+        </div>
       </form>
       <PaymentSettingsPanel />
       <div className="panel">

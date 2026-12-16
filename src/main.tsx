@@ -79,8 +79,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-      <StoreProvider>
         <BrowserRouter>
+        <StoreProvider>
           <a className="skip-link" href="#conteudo">
             Pular para conteúdo
           </a>
@@ -128,8 +128,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             </Routes>
           </React.Suspense>
           <Notice />
+        </StoreProvider>
         </BrowserRouter>
-      </StoreProvider>
       </AuthProvider>
     </QueryClientProvider>
   </React.StrictMode>,

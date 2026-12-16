@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { uid, type State } from "./domain";
 import { useAuth } from "./auth";
 import { loadPaymentSettings, loadPublicData } from "./supabase-data";
@@ -28,14 +29,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { role: authRole } = useAuth();
   const { isAuthenticated } = useAuth();
   const [notice, notify] = useState("");
+  const { pathname } = useLocation();
   useEffect(() => {
     let active = true;
+    if (pathname === "/acesso") return () => { active = false; };
     void loadPublicData()
       .then(({ bikes, settings }) => active && setState((current) => ({ ...current, bikes, settings: { ...current.settings, ...settings } })))
       .catch(() => undefined);
     if (isAuthenticated) void loadPaymentSettings().then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } }))).catch(() => undefined);
     return () => { active = false; };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, pathname]);
   function change(action: string, fn: (s: State) => State) {
     const next = fn(state);
     setState({

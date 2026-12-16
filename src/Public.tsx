@@ -27,6 +27,11 @@ import { useStore } from "./store";
 import { available, money, promotionalPrice, slug, whatsapp } from "./domain";
 import { Brand, WhatsApp, BikeCard, BikePhoto, Empty } from "./ui";
 import { SimulationPanel } from "./Simulation";
+export function selectHomeBikes<T extends { id: string; featured: boolean }>(bikes: T[], limit = 3) {
+  return [...bikes.filter((bike) => bike.featured), ...bikes.filter((bike) => !bike.featured)]
+    .filter((bike, index, all) => all.findIndex((item) => item.id === bike.id) === index)
+    .slice(0, limit);
+}
 export function PublicLayout() {
   const [open, setOpen] = useState(false);
   const { state } = useStore();
@@ -191,16 +196,14 @@ export function Home() {
         <div className="section-heading">
           <div>
             <h2>Encontre sua próxima conquista.</h2>
-            <p>Explore os exemplos do catálogo e conheça cada detalhe.</p>
+            <p>Consulte as motocicletas disponíveis no estoque atual.</p>
           </div>
           <Link className="text-link" to="/motos">
             Ver todas as motos <ArrowUpRight size={20} />
           </Link>
         </div>
         <div className="bike-grid">
-          {bikes
-            .filter((b) => b.featured)
-            .slice(0, 3)
+          {selectHomeBikes(bikes, 3)
             .map((b) => (
               <BikeCard key={b.id} bike={b} />
             ))}
