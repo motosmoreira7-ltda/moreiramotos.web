@@ -38,15 +38,6 @@ export function PublicLayout() {
   const s = state.settings;
   return (
     <>
-      <div className="review-strip">
-        PROJETO PARA APROVAÇÃO{" "}
-        <span>
-          • Catálogo ilustrativo. Valores e veículos não constituem ofertas.
-        </span>
-        <Link to="/acesso">
-          Conhecer o painel <ArrowUpRight size={13} />
-        </Link>
-      </div>
       <header className="public-header">
         <Brand />
         <button

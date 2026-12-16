@@ -30,7 +30,6 @@ input[type=checkbox] { accent-color: var(--brand-action); }
 .text-button:hover, .text-link:hover { color: #fff; text-decoration: underline; text-decoration-color: var(--brand-action); text-underline-offset: 5px; }
 .caption, .field-hint, .field-note, .metric small, td small, .card-bottom small, .simulation-head small { font-size: 13px; line-height: 1.6; color: var(--secondary); }
 .badge, .photo-badge, th { font-size: 13px; }
-.review-strip { background: #191919; color: var(--secondary); border-color: var(--border); font-size: 12px; line-height: 1.6; }
 .floating-whatsapp { background: var(--brand-action); min-height: 48px; font-size: 14px; }
 .floating-whatsapp:hover { background: var(--brand-hover); }
 .panel, .metric, .bike-card, .payment-method-card { border-color: var(--border); border-radius: var(--radius-panel); }

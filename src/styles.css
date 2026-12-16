@@ -221,25 +221,6 @@ textarea {
   height: 62px;
   object-fit: contain;
 }
-.review-strip {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  font-size: 11px;
-  letter-spacing: 0.025em;
-  padding: 9px 5%;
-  background: #242020;
-  color: #e8c9c9;
-}
-.review-strip a {
-  margin-left: 28px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .public-header {
   height: 99px;
   display: flex;
@@ -1403,18 +1384,6 @@ legend {
   }
 }
 @media (max-width: 760px) {
-  .review-strip {
-    font-size: 9px;
-    padding: 10px 15px;
-    justify-content: space-between;
-    gap: 5px;
-  }
-  .review-strip > span {
-    display: none;
-  }
-  .review-strip a {
-    margin: 0;
-  }
   .public-header {
     height: 80px;
     padding: 0 20px;
@@ -1742,9 +1711,6 @@ legend {
   }
   .access-card {
     padding: 25px;
-  }
-  .review-strip span {
-    display: none;
   }
   .editorial .button {
     font-size: 13px;
