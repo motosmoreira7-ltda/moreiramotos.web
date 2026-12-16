@@ -78,7 +78,7 @@ button:active:not(:disabled), .button:active { transform: scale(.98); }
 .sidebar-caption { font-size: 12px; color: var(--secondary); }
 .user-menu { gap: 12px; min-width: 0; }
 .user-menu .avatar { flex: 0 0 36px; background: var(--brand-action); color: #fff; font-weight: 600; }
-.user-menu .user-email { min-width: 0; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+.user-menu .user-email { display: block; height: 40px; min-width: 0; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 40px; color: #fff; }
 .logout-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--brand-action); border-radius: 5px; background: var(--brand-action); color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .logout-button:hover { background: #aa171d; border-color: #aa171d; }
 .logout-button:focus-visible { outline: 2px solid var(--focus, #f27c80); outline-offset: 2px; }
