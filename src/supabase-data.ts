@@ -110,13 +110,12 @@ export async function loadPublicData(): Promise<{ bikes: Bike[]; settings: Parti
   ]);
   const { data: images, error: imagesError } = await client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, sort_order").order("sort_order");
   if (catalogError) throw catalogError;
-  if (storefrontError) throw storefrontError;
-  if (imagesError && import.meta.env.DEV) {
-    console.error("Falha ao carregar imagens públicas do catálogo", {
-      code: imagesError.code,
-      message: imagesError.message,
-      details: imagesError.details,
-      hint: imagesError.hint,
+  if (import.meta.env.DEV) {
+    if (imagesError) console.error("Falha ao carregar imagens públicas do catálogo", {
+      code: imagesError.code, message: imagesError.message, details: imagesError.details, hint: imagesError.hint,
+    });
+    if (storefrontError) console.error("Falha ao carregar configurações públicas", {
+      code: storefrontError.code, message: storefrontError.message, details: storefrontError.details, hint: storefrontError.hint,
     });
   }
   const imageRows = (images ?? []) as CatalogImageRow[];

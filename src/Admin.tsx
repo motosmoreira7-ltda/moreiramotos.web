@@ -198,7 +198,7 @@ export function OwnerOnly({ children }: { children: ReactNode }) {
   );
 }
 export function Dashboard() {
-  const { state, role } = useStore();
+  const { state, role, inventoryStatus } = useStore();
   const [period, setPeriod] = useState("30");
   const start = new Date();
   start.setDate(start.getDate() - Number(period) + 1);
@@ -261,9 +261,11 @@ export function Dashboard() {
         />
         <Metric
           label="Motos disponíveis"
-          value={String(
-            state.bikes.filter((b) => b.status === "Disponível").length,
-          )}
+          value={inventoryStatus === "loading" || inventoryStatus === "not-loaded"
+            ? "…"
+            : inventoryStatus === "error"
+              ? "—"
+              : String(state.bikes.filter((b) => b.status === "Disponível").length)}
           help="Unidades no catálogo atual"
         />
       </div>
@@ -411,7 +413,7 @@ export function Stock() {
   const [loadError, setLoadError] = useState("");
   async function refresh() {
     setLoading(true); setLoadError("");
-    try { const bikes = await loadInventory(); change("Estoque carregado", (s) => ({ ...s, bikes })); }
+    try { const bikes = await loadInventory(); change("Estoque carregado", (s) => ({ ...s, bikes }), false); }
     catch (error) { setLoadError(error instanceof Error ? error.message : "Não foi possível carregar o estoque."); }
     finally { setLoading(false); }
   }

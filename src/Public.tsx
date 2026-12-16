@@ -122,10 +122,10 @@ export function PublicLayout() {
 }
 export function Home() {
   const navigate = useNavigate();
-  const { state, publicStatus, refreshPublic } = useStore();
+  const { state, publicBikes, publicStatus, refreshPublic } = useStore();
   const [search, setSearch] = useState("");
   const [brand, setBrand] = useState("");
-  const bikes = state.bikes.filter(available);
+  const bikes = publicBikes.filter(available);
   return (
     <>
       <section className="hero">
@@ -286,7 +286,7 @@ export function Home() {
   );
 }
 export function Catalog() {
-  const { state, publicStatus, refreshPublic } = useStore();
+  const { state, publicBikes, publicStatus, refreshPublic } = useStore();
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const get = (k: string) => params.get(k) || "";
@@ -297,7 +297,7 @@ export function Catalog() {
       return p;
     });
   }
-  const bikes = state.bikes
+  const bikes = publicBikes
     .filter(available)
     .filter(
       (b) =>
@@ -351,7 +351,7 @@ export function Catalog() {
               onChange={(e) => update("marca", e.target.value)}
             >
               <option value="">Todas as marcas</option>
-              {[...new Set(state.bikes.map((b) => b.brand))].map((b) => (
+              {[...new Set(publicBikes.map((b) => b.brand))].map((b) => (
                 <option key={b}>{b}</option>
               ))}
             </select>
@@ -458,9 +458,9 @@ export function Catalog() {
   );
 }
 export function Detail() {
-  const { state } = useStore();
+  const { state, publicBikes } = useStore();
   const { slug: route } = useParams();
-  const b = state.bikes.find((b) => slug(b) === route && available(b));
+  const b = publicBikes.find((b) => slug(b) === route && available(b));
   const [photo, setPhoto] = useState(0);
   const [simulationOpen, setSimulationOpen] = useState(false);
   if (!b)
@@ -565,7 +565,7 @@ export function Detail() {
       </div>
       <h2>Outros caminhos para você.</h2>
       <div className="bike-grid">
-        {state.bikes
+        {publicBikes
           .filter((x) => available(x) && x.id !== b.id)
           .slice(0, 3)
           .map((b) => (

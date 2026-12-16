@@ -7,12 +7,14 @@ import { loadInventory, loadPaymentSettings, loadPublicData } from "./supabase-d
 import { isPublicRoute } from "./public-bootstrap";
 interface Context {
   state: State;
-  change: (action: string, fn: (s: State) => State) => void;
+  publicBikes: State["bikes"];
+  change: (action: string, fn: (s: State) => State, notifyUser?: boolean) => void;
   reset: () => void;
   role: "owner" | "seller";
   notice: string;
   notify: (s: string) => void;
   publicStatus: "not-loaded" | "loading" | "loaded" | "error";
+  inventoryStatus: "not-loaded" | "loading" | "loaded" | "error";
   refreshPublic: () => Promise<void>;
 }
 const Store = createContext<Context>(null!);
@@ -30,10 +32,12 @@ function emptyOperationalState(): State {
 }
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(emptyOperationalState);
+  const [publicBikes, setPublicBikes] = useState<State["bikes"]>([]);
   const { role: authRole } = useAuth();
   const { isAuthenticated } = useAuth();
   const [notice, notify] = useState("");
   const [publicStatus, setPublicStatus] = useState<Context["publicStatus"]>("not-loaded");
+  const [inventoryStatus, setInventoryStatus] = useState<Context["inventoryStatus"]>("not-loaded");
   const publicRequest = useRef(0);
   const adminRequest = useRef(0);
   const { pathname } = useLocation();
@@ -45,7 +49,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const { bikes, settings } = await loadPublicData();
       if (requestId !== publicRequest.current) return;
-      setState((current) => ({ ...current, bikes, settings: { ...current.settings, ...settings } }));
+      setPublicBikes(bikes);
+      setState((current) => ({ ...current, settings: { ...current.settings, ...settings } }));
       setPublicStatus("loaded");
     } catch (error) {
       if (requestId !== publicRequest.current) return;
@@ -55,11 +60,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const refreshAdminInventory = useCallback(async () => {
     const requestId = ++adminRequest.current;
+    setInventoryStatus("loading");
     try {
       const bikes = await loadInventory();
       if (requestId !== adminRequest.current) return;
       setState((current) => ({ ...current, bikes }));
+      setInventoryStatus("loaded");
     } catch (error) {
+      setInventoryStatus("error");
       if (import.meta.env.DEV) console.error("Falha ao carregar estoque para o dashboard", error);
     }
   }, []);
@@ -73,7 +81,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isAuthenticated && adminRoute) void refreshAdminInventory();
   }, [adminRoute, isAuthenticated, refreshAdminInventory]);
-  function change(action: string, fn: (s: State) => State) {
+  function change(action: string, fn: (s: State) => State, notifyUser = true) {
     const next = fn(state);
     setState({
       ...next,
@@ -87,12 +95,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ...next.audit,
       ],
     });
-    notify(`${action}. Alteração salva nesta sessão.`);
+    if (notifyUser) notify(`${action}. Alteração salva nesta sessão.`);
   }
   return (
     <Store.Provider
       value={{
         state,
+        publicBikes,
         change,
         reset: () => {
           setState(emptyOperationalState());
@@ -102,6 +111,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         notice,
         notify,
         publicStatus,
+        inventoryStatus,
         refreshPublic,
       }}
     >
