@@ -307,6 +307,8 @@ export function reportSales(
       (!f.status || s.status === f.status),
   );
 }
-export function whatsapp(number: string, message: string) {
-  return `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
+export const OFFICIAL_WHATSAPP_NUMBER = "5588981518594";
+
+export function whatsapp(message: string) {
+  return `https://wa.me/${OFFICIAL_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }

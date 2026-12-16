@@ -42,12 +42,11 @@ export function WhatsApp({
   message?: string;
   className?: string;
 }) {
-  const { state } = useStore();
   return (
     <a
       {...props}
       className={`${className} whatsapp-action`}
-      href={whatsapp(state.settings.whatsapp, message)}
+      href={whatsapp(message)}
       target="_blank"
       rel="noreferrer"
     >

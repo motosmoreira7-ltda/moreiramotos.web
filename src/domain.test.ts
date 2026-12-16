@@ -9,6 +9,8 @@ import {
   promotionalPrice,
   reportSales,
   validatePromotion,
+  whatsapp,
+  OFFICIAL_WHATSAPP_NUMBER,
   type Sale,
 } from "./domain";
 const sale: Sale = {
@@ -25,6 +27,12 @@ const sale: Sale = {
   tradeValue: 0,
 };
 describe("Regras comerciais de revisão", () => {
+  it("centraliza o número oficial e preserva mensagens codificadas", () => {
+    expect(OFFICIAL_WHATSAPP_NUMBER).toBe("5588981518594");
+    expect(whatsapp("Olá, Moreira Motos!\nTenho interesse.")).toBe(
+      "https://wa.me/5588981518594?text=Ol%C3%A1%2C%20Moreira%20Motos!%0ATenho%20interesse.",
+    );
+  });
   it("publica apenas unidades disponíveis", () => {
     const b = initialState().bikes[0];
     expect(available(b)).toBe(true);

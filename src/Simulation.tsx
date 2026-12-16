@@ -320,7 +320,7 @@ export function SimulationPanel({
               )}
               <a
                 className="button whatsapp-action"
-                href={whatsapp(state.settings.whatsapp, target)}
+                href={whatsapp(target)}
                 target="_blank"
                 rel="noreferrer"
               >

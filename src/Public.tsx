@@ -610,7 +610,6 @@ export function Financing() {
   );
 }
 export function Trade() {
-  const { state } = useStore();
   const [values, setValues] = useState({
     model: "",
     year: "",
@@ -633,7 +632,6 @@ export function Trade() {
           e.preventDefault();
           window.open(
             whatsapp(
-              state.settings.whatsapp,
               `Olá! Gostaria de avaliar minha moto para troca.\nModelo: ${values.model}\nAno: ${values.year}\nQuilometragem: ${values.km}\nDescrição: ${values.description}`,
             ),
             "_blank",
