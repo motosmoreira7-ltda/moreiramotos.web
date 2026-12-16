@@ -36,4 +36,8 @@ describe("configurações", () => {
       name: "Moreira Motos", whatsapp: "88981518594", instagram: "https://www.instagram.com/moreira_motos7/", address: "Av. Odilon Aguiar - 178, Centro", hours: "Segunda a Quinta", about: "", logo: "https://project.supabase.co/storage/v1/object/public/moreira-public/branding/test-logo.png", lowStock: 0,
     });
   });
+
+  it("mantém o mapping público independente do estado administrativo", () => {
+    expect(companySettingsFromRow({ name: "Moreira Motos", whatsapp: "88981518594", instagram: "https://www.instagram.com/moreira_motos7/", address: "Av. Odilon Aguiar - 178, Centro", hours: "Segunda a Quinta", about: "", logo_path: "branding/test-logo.png", low_stock_threshold: 0 }, "public-logo-url").whatsapp).toBe("88981518594");
+  });
 });

@@ -120,26 +120,26 @@ export async function uploadMotorcycleImages(motorcycleId: string, files: File[]
   }
 }
 
-export async function loadPublicData(): Promise<{ bikes: Bike[]; settings: Partial<Settings> }> {
+export async function loadPublicSettings(): Promise<Partial<Settings>> {
   const client = requireSupabase();
-  const [{ data: catalog, error: catalogError }, { data: storefront, error: storefrontError }] = await Promise.all([
-    client.from("motorcycle_catalog").select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, status, featured, description, features, created_at"),
-    client.from("storefront_settings").select("name, whatsapp, instagram, address, hours, about, logo_path, low_stock_threshold").maybeSingle(),
-  ]);
+  const { data: storefront, error } = await client.from("storefront_settings").select("name, whatsapp, instagram, address, hours, about, logo_path, low_stock_threshold").maybeSingle();
+  if (error) { logSupabaseError("Falha ao carregar configurações públicas", { code: error.code, message: error.message, details: error.details, hint: error.hint }); throw error; }
+  return storefront ? companySettingsFromRow(storefront) : {};
+}
+
+export async function loadPublicData(): Promise<Bike[]> {
+  const client = requireSupabase();
+  const { data: catalog, error: catalogError } = await client.from("motorcycle_catalog").select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, status, featured, description, features, created_at");
   const { data: images, error: imagesError } = await client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, sort_order").order("sort_order");
-  if (catalogError) throw catalogError;
+  if (catalogError) { logSupabaseError("Falha ao carregar catálogo público", { code: catalogError.code, message: catalogError.message, details: catalogError.details, hint: catalogError.hint }); throw catalogError; }
   if (import.meta.env.DEV) {
     if (imagesError) console.error("Falha ao carregar imagens públicas do catálogo", {
       code: imagesError.code, message: imagesError.message, details: imagesError.details, hint: imagesError.hint,
     });
-    if (storefrontError) console.error("Falha ao carregar configurações públicas", {
-      code: storefrontError.code, message: storefrontError.message, details: storefrontError.details, hint: storefrontError.hint,
-    });
   }
   const imageRows = (images ?? []) as CatalogImageRow[];
   const statusMap: Record<string, Bike["status"]> = { available: "Disponível", negotiating: "Em negociação", reserved: "Reservado", sold: "Vendido", archived: "Arquivado", unavailable: "Indisponível" };
-  return {
-    bikes: ((catalog ?? []) as CatalogRow[]).map((row) => ({
+  return ((catalog ?? []) as CatalogRow[]).map((row) => ({
       id: row.id, brand: row.brand, model: row.model, version: row.version,
       year: row.model_year, manufacture: row.manufacture_year, km: row.kilometers,
       color: row.color, cc: row.engine_cc, fuel: row.fuel,
@@ -149,9 +149,7 @@ export async function loadPublicData(): Promise<{ bikes: Bike[]; settings: Parti
       description: row.description, features: row.features,
       photos: imageRows.filter((image) => image.motorcycle_id === row.id).map((image) => image.public_url ?? image.storage_path),
       created: row.created_at.slice(0, 10),
-    })),
-    settings: storefront ? companySettingsFromRow(storefront) : {},
-  };
+  }));
 }
 
 export async function loadCompanySettings(): Promise<Partial<Settings>> {

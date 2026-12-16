@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from "react-router-dom";
 import { uid, type State } from "./domain";
 import { useAuth } from "./auth";
-import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData } from "./supabase-data";
+import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData, loadPublicSettings } from "./supabase-data";
 import { isPublicRoute } from "./public-bootstrap";
 interface Context {
   state: State;
@@ -47,11 +47,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const refreshPublic = useCallback(async () => {
     const requestId = ++publicRequest.current;
     setPublicStatus("loading");
+    void loadPublicSettings()
+      .then((settings) => {
+        if (requestId === publicRequest.current) setState((current) => ({ ...current, settings: { ...current.settings, ...settings } }));
+      })
+      .catch(() => undefined);
     try {
-      const { bikes, settings } = await loadPublicData();
+      const bikes = await loadPublicData();
       if (requestId !== publicRequest.current) return;
       setPublicBikes(bikes);
-      setState((current) => ({ ...current, settings: { ...current.settings, ...settings } }));
       setPublicStatus("loaded");
     } catch (error) {
       if (requestId !== publicRequest.current) return;
