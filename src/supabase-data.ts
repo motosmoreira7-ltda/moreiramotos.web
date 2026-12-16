@@ -104,14 +104,21 @@ export async function uploadMotorcycleImages(motorcycleId: string, files: File[]
 
 export async function loadPublicData(): Promise<{ bikes: Bike[]; settings: Partial<Settings> }> {
   const client = requireSupabase();
-  const [{ data: catalog, error: catalogError }, { data: images, error: imagesError }, { data: storefront, error: storefrontError }] = await Promise.all([
+  const [{ data: catalog, error: catalogError }, { data: storefront, error: storefrontError }] = await Promise.all([
     client.from("motorcycle_catalog").select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, status, featured, description, features, created_at"),
-    client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, sort_order").order("sort_order"),
     client.from("storefront_settings").select("name, whatsapp, instagram, address, hours, about, logo_path, low_stock_threshold").maybeSingle(),
   ]);
+  const { data: images, error: imagesError } = await client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, sort_order").order("sort_order");
   if (catalogError) throw catalogError;
-  if (imagesError) throw imagesError;
   if (storefrontError) throw storefrontError;
+  if (imagesError && import.meta.env.DEV) {
+    console.error("Falha ao carregar imagens públicas do catálogo", {
+      code: imagesError.code,
+      message: imagesError.message,
+      details: imagesError.details,
+      hint: imagesError.hint,
+    });
+  }
   const imageRows = (images ?? []) as CatalogImageRow[];
   const statusMap: Record<string, Bike["status"]> = { available: "Disponível", negotiating: "Em negociação", reserved: "Reservado", sold: "Vendido", archived: "Arquivado", unavailable: "Indisponível" };
   return {

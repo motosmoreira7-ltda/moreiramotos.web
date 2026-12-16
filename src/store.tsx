@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from "react-router-dom";
 import { uid, type State } from "./domain";
 import { useAuth } from "./auth";
-import { loadPaymentSettings, loadPublicData } from "./supabase-data";
+import { loadInventory, loadPaymentSettings, loadPublicData } from "./supabase-data";
 import { isPublicRoute } from "./public-bootstrap";
 interface Context {
   state: State;
@@ -35,8 +35,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [notice, notify] = useState("");
   const [publicStatus, setPublicStatus] = useState<Context["publicStatus"]>("not-loaded");
   const publicRequest = useRef(0);
+  const adminRequest = useRef(0);
   const { pathname } = useLocation();
   const publicRoute = isPublicRoute(pathname);
+  const adminRoute = pathname === "/painel";
   const refreshPublic = useCallback(async () => {
     const requestId = ++publicRequest.current;
     setPublicStatus("loading");
@@ -51,6 +53,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (import.meta.env.DEV) console.error("Falha ao carregar catálogo público", error);
     }
   }, []);
+  const refreshAdminInventory = useCallback(async () => {
+    const requestId = ++adminRequest.current;
+    try {
+      const bikes = await loadInventory();
+      if (requestId !== adminRequest.current) return;
+      setState((current) => ({ ...current, bikes }));
+    } catch (error) {
+      if (import.meta.env.DEV) console.error("Falha ao carregar estoque para o dashboard", error);
+    }
+  }, []);
   useEffect(() => {
     let active = true;
     if (!publicRoute) return () => { active = false; };
@@ -58,6 +70,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (isAuthenticated) void loadPaymentSettings().then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } }))).catch(() => undefined);
     return () => { active = false; };
   }, [isAuthenticated, publicRoute, refreshPublic]);
+  useEffect(() => {
+    if (isAuthenticated && adminRoute) void refreshAdminInventory();
+  }, [adminRoute, isAuthenticated, refreshAdminInventory]);
   function change(action: string, fn: (s: State) => State) {
     const next = fn(state);
     setState({
