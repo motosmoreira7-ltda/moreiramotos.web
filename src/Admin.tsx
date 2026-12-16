@@ -34,7 +34,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useStore } from "./store";
 import { useAuth } from "./auth";
-import { createMotorcycle, loadInventory, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
+import { createMotorcycle, loadInventory, optimizeExistingMotorcycleImages, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
 import { Badge, Brand, Empty, PageTitle } from "./ui";
 import { emptyBike } from "./demo";
 import {
@@ -413,6 +413,7 @@ export function Stock() {
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [optimizing, setOptimizing] = useState(false);
   async function refresh() {
     setLoading(true); setLoadError("");
     try { const bikes = await loadInventory(); change("Estoque carregado", (s) => ({ ...s, bikes }), false); }
@@ -454,9 +455,15 @@ export function Stock() {
         description="Cada motocicleta é uma unidade, com identidade e histórico próprios."
         action={
           role === "owner" ? (
-            <button className="button" onClick={() => setEdit(null)}>
-              <Plus size={18} /> Cadastrar motocicleta
-            </button>
+            <div className="button-row">
+              <button className="button outline" disabled={optimizing} onClick={async () => {
+                setOptimizing(true);
+                try { const result = await optimizeExistingMotorcycleImages(); notify(result.processed ? `${result.processed} imagem(ns) otimizada(s).` : "Todas as imagens já estão otimizadas."); }
+                catch (error) { notify(error instanceof Error ? `Não foi possível otimizar as imagens: ${error.message}` : "Não foi possível otimizar as imagens."); }
+                finally { setOptimizing(false); }
+              }}>{optimizing ? "Otimizando…" : "Otimizar imagens existentes"}</button>
+              <button className="button" onClick={() => setEdit(null)}><Plus size={18} /> Cadastrar motocicleta</button>
+            </div>
           ) : null
         }
       />

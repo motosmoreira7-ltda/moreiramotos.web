@@ -19,7 +19,23 @@ type CatalogRow = {
   asking_price_cents: number; status: string; featured: boolean;
   description: string; features: string; created_at: string;
 };
-type CatalogImageRow = { motorcycle_id: string; public_url: string | null; storage_path: string; sort_order: number };
+type CatalogImageRow = { motorcycle_id: string; public_url: string | null; storage_path: string; thumbnail_url?: string | null; card_url?: string | null; product_url?: string | null; sort_order: number };
+export type PublicCatalogQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  brand?: string;
+  condition?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minYear?: number;
+  maxKm?: number;
+  offersOnly?: boolean;
+  order?: "recent" | "lowest" | "highest" | "year";
+  limit?: number;
+  featuredFirst?: boolean;
+};
+export type PublicCatalogResult = { bikes: Bike[]; total: number };
 type MotorcycleRow = CatalogRow & { kilometers: number; cost_cents: number; status: string; deleted_at: string | null };
 type CompanySettingsRow = { name: string; whatsapp: string; instagram: string; address: string; hours: string; about: string; logo_path: string | null; low_stock_threshold: number };
 
@@ -49,7 +65,8 @@ function bikeFromRow(row: MotorcycleRow, images: CatalogImageRow[] = []): Bike {
     km: row.kilometers, color: row.color, cc: row.engine_cc, fuel: row.fuel, condition: row.condition === "new" ? "Nova" : "Usada",
     price: Number(row.asking_price_cents) / 100, cost: Number(row.cost_cents ?? 0) / 100, status: statusFromDb[row.status] ?? "Indisponível",
     featured: Boolean(row.featured), description: row.description, features: row.features,
-    photos: images.sort((a, b) => a.sort_order - b.sort_order).map((image) => image.public_url ?? image.storage_path), created: row.created_at.slice(0, 10),
+    photos: images.sort((a, b) => a.sort_order - b.sort_order).map((image) => image.product_url ?? image.public_url ?? image.storage_path),
+    imageVariants: images.map((image) => ({ thumbnail: image.thumbnail_url ?? image.public_url ?? image.storage_path, card: image.card_url ?? image.public_url ?? image.storage_path, product: image.product_url ?? image.public_url ?? image.storage_path })), created: row.created_at.slice(0, 10),
   };
 }
 
@@ -83,6 +100,39 @@ export function validateMotorcycleFile(file: Pick<File, "type" | "size">) {
   if (file.size > 5 * 1024 * 1024) throw new Error("Cada imagem deve ter no máximo 5 MB.");
 }
 
+const IMAGE_VARIANTS = [
+  { name: "thumbnail", width: 240, height: 300 },
+  { name: "card", width: 640, height: 800 },
+  { name: "product", width: 1440, height: 1800 },
+] as const;
+type ImageVariantName = (typeof IMAGE_VARIANTS)[number]["name"];
+type VariantUrls = Partial<Record<`${ImageVariantName}_url`, string | null>>;
+
+async function toOptimizedWebp(file: Blob, maxWidth: number, maxHeight: number) {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, maxWidth / image.width, maxHeight / image.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close();
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Não foi possível gerar a imagem WebP.")), "image/webp", 0.84));
+}
+
+async function uploadImageVariants(client: ReturnType<typeof requireSupabase>, sourcePath: string, source: Blob, existing: VariantUrls = {}) {
+  const urls: VariantUrls = { ...existing };
+  for (const variant of IMAGE_VARIANTS) {
+    const key = `${variant.name}_url` as const;
+    if (urls[key]) continue;
+    const blob = await toOptimizedWebp(source, variant.width, variant.height);
+    const path = `${sourcePath}.webp/${variant.name}.webp`;
+    const { error } = await client.storage.from("moreira-public").upload(path, blob, { contentType: "image/webp", cacheControl: "31536000", upsert: true });
+    if (error) throw error;
+    urls[key] = client.storage.from("moreira-public").getPublicUrl(path).data.publicUrl;
+  }
+  return urls;
+}
+
 export async function createMotorcycle(bike: Bike) {
   const client = requireSupabase();
   const { data, error } = await client.from("motorcycles").insert(motorcyclePayload(bike)).select("id").single();
@@ -106,11 +156,12 @@ export async function uploadMotorcycleImages(motorcycleId: string, files: File[]
     for (const [index, file] of files.entries()) {
       validateMotorcycleFile(file);
       const path = buildMotorcycleStoragePath(motorcycleId, file.name);
-      const { error: uploadError } = await client.storage.from("moreira-public").upload(path, file, { contentType: file.type, upsert: false });
+      const { error: uploadError } = await client.storage.from("moreira-public").upload(path, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
       if (uploadError) throw uploadError;
       uploaded.push(path);
       const publicUrl = client.storage.from("moreira-public").getPublicUrl(path).data.publicUrl;
-      const { error: imageError } = await client.from("motorcycle_images").insert({ motorcycle_id: motorcycleId, storage_path: path, public_url: publicUrl, alt_text: file.name, sort_order: sortOffset + index, is_primary: sortOffset === 0 && index === 0 });
+      const variants = await uploadImageVariants(client, path, file);
+      const { error: imageError } = await client.from("motorcycle_images").insert({ motorcycle_id: motorcycleId, storage_path: path, public_url: publicUrl, ...variants, alt_text: file.name, sort_order: sortOffset + index, is_primary: sortOffset === 0 && index === 0 });
       if (imageError) { await client.storage.from("moreira-public").remove([path]); throw imageError; }
     }
     return uploaded;
@@ -118,6 +169,23 @@ export async function uploadMotorcycleImages(motorcycleId: string, files: File[]
     if (uploaded.length) await client.storage.from("moreira-public").remove(uploaded);
     throw error;
   }
+}
+
+export async function optimizeExistingMotorcycleImages() {
+  const client = requireSupabase();
+  const { data: images, error } = await client.from("motorcycle_images").select("id, motorcycle_id, storage_path, public_url, thumbnail_url, card_url, product_url, sort_order").order("created_at");
+  if (error) throw error;
+  let optimized = 0;
+  for (const image of (images ?? []) as (CatalogImageRow & { id: string })[]) {
+    if (image.thumbnail_url && image.card_url && image.product_url) continue;
+    const response = await fetch(image.public_url ?? publicStorageUrl(image.storage_path));
+    if (!response.ok) throw new Error(`Não foi possível ler a imagem ${image.storage_path}.`);
+    const variants = await uploadImageVariants(client, image.storage_path, await response.blob(), image);
+    const { error: updateError } = await client.from("motorcycle_images").update(variants).eq("id", image.id);
+    if (updateError) throw updateError;
+    optimized += 1;
+  }
+  return { processed: optimized, total: images?.length ?? 0 };
 }
 
 export async function loadPublicSettings(): Promise<Partial<Settings>> {
@@ -128,19 +196,33 @@ export async function loadPublicSettings(): Promise<Partial<Settings>> {
   return { name: storefront.name, whatsapp: storefront.whatsapp, instagram: storefront.instagram, address: storefront.address, hours: storefront.hours, about: storefront.about, logo: publicStorageUrl(storefront.logo_path) };
 }
 
-export async function loadPublicData(): Promise<Bike[]> {
+export async function loadPublicData(query: PublicCatalogQuery = {}): Promise<PublicCatalogResult> {
   const client = requireSupabase();
-  const { data: catalog, error: catalogError } = await client.from("motorcycle_catalog").select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, status, featured, description, features, created_at");
-  const { data: images, error: imagesError } = await client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, sort_order").order("sort_order");
+  const pageSize = Math.min(Math.max(query.pageSize ?? query.limit ?? 12, 1), 12);
+  const page = Math.max(query.page ?? 1, 1);
+  let request = client.from("motorcycle_catalog")
+    .select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, status, featured, description, features, created_at", { count: "exact" })
+    .eq("status", "available");
+  if (query.search) request = request.or(`brand.ilike.%${query.search}%,model.ilike.%${query.search}%`);
+  if (query.brand) request = request.eq("brand", query.brand);
+  if (query.condition) request = request.eq("condition", query.condition === "Nova" ? "new" : "used");
+  if (query.minPrice !== undefined) request = request.gte("asking_price_cents", Math.round(query.minPrice * 100));
+  if (query.maxPrice !== undefined) request = request.lte("asking_price_cents", Math.round(query.maxPrice * 100));
+  if (query.minYear !== undefined) request = request.gte("model_year", query.minYear);
+  if (query.maxKm !== undefined) request = request.lte("kilometers", query.maxKm);
+  const order = query.order === "lowest" ? ["asking_price_cents", { ascending: true }] : query.order === "highest" ? ["asking_price_cents", { ascending: false }] : query.order === "year" ? ["model_year", { ascending: false }] : ["created_at", { ascending: false }];
+  if (query.featuredFirst) request = request.order("featured", { ascending: false });
+  request = request.order(order[0] as string, order[1] as { ascending: boolean });
+  const { data: catalog, count, error: catalogError } = await request.range((page - 1) * pageSize, page * pageSize - 1);
   if (catalogError) { logSupabaseError("Falha ao carregar catálogo público", { code: catalogError.code, message: catalogError.message, details: catalogError.details, hint: catalogError.hint }); throw catalogError; }
-  if (import.meta.env.DEV) {
-    if (imagesError) console.error("Falha ao carregar imagens públicas do catálogo", {
-      code: imagesError.code, message: imagesError.message, details: imagesError.details, hint: imagesError.hint,
-    });
-  }
+  const ids = ((catalog ?? []) as CatalogRow[]).map((row) => row.id);
+  const { data: images, error: imagesError } = ids.length
+    ? await client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, thumbnail_url, card_url, product_url, sort_order").in("motorcycle_id", ids).order("sort_order")
+    : { data: [], error: null };
+  if (imagesError && import.meta.env.DEV) console.error("Falha ao carregar imagens públicas do catálogo", imagesError);
   const imageRows = (images ?? []) as CatalogImageRow[];
   const statusMap: Record<string, Bike["status"]> = { available: "Disponível", negotiating: "Em negociação", reserved: "Reservado", sold: "Vendido", archived: "Arquivado", unavailable: "Indisponível" };
-  return ((catalog ?? []) as CatalogRow[]).map((row) => ({
+  return { bikes: ((catalog ?? []) as CatalogRow[]).map((row) => ({
       id: row.id, brand: row.brand, model: row.model, version: row.version,
       year: row.model_year, manufacture: row.manufacture_year, km: row.kilometers,
       color: row.color, cc: row.engine_cc, fuel: row.fuel,
@@ -148,9 +230,10 @@ export async function loadPublicData(): Promise<Bike[]> {
       price: Number(row.asking_price_cents) / 100, cost: 0,
       status: statusMap[row.status] ?? "Indisponível", featured: row.featured,
       description: row.description, features: row.features,
-      photos: imageRows.filter((image) => image.motorcycle_id === row.id).map((image) => image.public_url ?? image.storage_path),
+      photos: imageRows.filter((image) => image.motorcycle_id === row.id).map((image) => image.card_url ?? image.public_url ?? image.storage_path),
+      imageVariants: imageRows.filter((image) => image.motorcycle_id === row.id).map((image) => ({ thumbnail: image.thumbnail_url ?? image.public_url ?? image.storage_path, card: image.card_url ?? image.public_url ?? image.storage_path, product: image.product_url ?? image.public_url ?? image.storage_path })),
       created: row.created_at.slice(0, 10),
-  }));
+  })), total: count ?? 0 };
 }
 
 export async function loadCompanySettings(): Promise<Partial<Settings>> {

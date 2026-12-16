@@ -43,6 +43,12 @@ input[type=checkbox] { accent-color: var(--brand-action); }
 .whatsapp-action.whatsapp-home-action:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .whatsapp-action.whatsapp-home-action::before,
 .whatsapp-action.whatsapp-home-action::after { content: none; }
+.catalog-pagination { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 32px; }
+.pagination-button { display: inline-grid; place-items: center; min-width: 38px; min-height: 38px; padding: 0 9px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--control); color: var(--foreground); font: inherit; cursor: pointer; }
+.pagination-button:hover:not(:disabled), .pagination-button[aria-current="page"] { border-color: var(--brand-action); background: var(--brand-action); color: #fff; }
+.pagination-button:disabled { cursor: not-allowed; opacity: .45; }
+.pagination-ellipsis { display: inline-block; min-width: 20px; text-align: center; color: var(--secondary); }
+@media (max-width: 560px) { .catalog-pagination { gap: 3px; } .pagination-button { min-width: 34px; min-height: 36px; padding-inline: 7px; } }
 .floating-whatsapp { min-height: 48px; font-size: 14px; }
 .footer-main { max-width: 1280px; margin-inline: auto; padding: 56px 24px; grid-template-columns: 1.2fr 1fr 1.1fr 1.45fr; gap: clamp(24px, 3vw, 44px); }
 .footer-main h3 { color: var(--foreground); font-size: 16px; margin: 0 0 20px; }

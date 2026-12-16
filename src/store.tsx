@@ -3,11 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from "react-router-dom";
 import { uid, type State } from "./domain";
 import { useAuth } from "./auth";
-import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData, loadPublicSettings } from "./supabase-data";
+import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData, loadPublicSettings, type PublicCatalogQuery } from "./supabase-data";
 import { isAdminRoute, isPublicRoute } from "./public-bootstrap";
 interface Context {
   state: State;
   publicBikes: State["bikes"];
+  publicTotal: number;
   change: (action: string, fn: (s: State) => State, notifyUser?: boolean) => void;
   reset: () => void;
   role: "owner" | "seller";
@@ -16,7 +17,7 @@ interface Context {
   publicStatus: "not-loaded" | "loading" | "loaded" | "error";
   inventoryStatus: "not-loaded" | "loading" | "loaded" | "error";
   settingsStatus: "not-loaded" | "loading" | "loaded" | "error";
-  refreshPublic: () => Promise<void>;
+  refreshPublic: (query?: PublicCatalogQuery) => Promise<void>;
 }
 const Store = createContext<Context>(null!);
 function emptyOperationalState(): State {
@@ -34,6 +35,7 @@ function emptyOperationalState(): State {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(emptyOperationalState);
   const [publicBikes, setPublicBikes] = useState<State["bikes"]>([]);
+  const [publicTotal, setPublicTotal] = useState(0);
   const { role: authRole } = useAuth();
   const { isAuthenticated } = useAuth();
   const [notice, notify] = useState("");
@@ -44,17 +46,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const adminRequest = useRef(0);
   const publicSettingsRequest = useRef(0);
   const adminSettingsRequest = useRef(0);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const publicRoute = isPublicRoute(pathname);
   const publicSettingsRoute = publicRoute || pathname === "/acesso";
   const adminRoute = isAdminRoute(pathname);
-  const refreshPublic = useCallback(async () => {
+  const refreshPublic = useCallback(async (query: PublicCatalogQuery = {}) => {
     const requestId = ++publicRequest.current;
     setPublicStatus("loading");
     try {
-      const bikes = await loadPublicData();
+      const result = await loadPublicData(query);
       if (requestId !== publicRequest.current) return;
-      setPublicBikes(bikes);
+      setPublicBikes(result.bikes);
+      setPublicTotal(result.total);
       setPublicStatus("loaded");
     } catch (error) {
       if (requestId !== publicRequest.current) return;
@@ -79,7 +82,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let active = true;
     if (!publicSettingsRoute) return () => { active = false; };
     const settingsRequestId = ++publicSettingsRequest.current;
-    if (publicRoute) void refreshPublic();
+    if (publicRoute) {
+      const params = new URLSearchParams(search);
+      void refreshPublic(publicRoute && pathname === "/motos" ? {
+        page: Number(params.get("page") || 1), pageSize: 12, search: params.get("busca") || undefined,
+        brand: params.get("marca") || undefined, condition: params.get("condicao") || undefined,
+        minPrice: params.has("min") ? Number(params.get("min")) : undefined,
+        maxPrice: params.has("max") ? Number(params.get("max")) : undefined,
+        minYear: params.has("ano") ? Number(params.get("ano")) : undefined,
+        maxKm: params.has("km") ? Number(params.get("km")) : undefined,
+        offersOnly: params.get("ofertas") === "1", order: params.get("ordem") === "menor" ? "lowest" : params.get("ordem") === "maior" ? "highest" : params.get("ordem") === "ano" ? "year" : "recent",
+      } : { limit: 3, pageSize: 3, featuredFirst: true });
+    }
     setSettingsStatus("loading");
     void loadPublicSettings()
       .then((settings) => {
@@ -90,7 +104,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .catch(() => active && settingsRequestId === publicSettingsRequest.current && setSettingsStatus("error"));
     if (isAuthenticated && publicRoute) void loadPaymentSettings().then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } }))).catch(() => undefined);
     return () => { active = false; };
-  }, [isAuthenticated, publicRoute, publicSettingsRoute, refreshPublic]);
+  }, [isAuthenticated, pathname, publicRoute, publicSettingsRoute, refreshPublic, search]);
   useEffect(() => {
     if (isAuthenticated && adminRoute) void refreshAdminInventory();
   }, [adminRoute, isAuthenticated, refreshAdminInventory]);
@@ -129,6 +143,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       value={{
         state,
         publicBikes,
+        publicTotal,
         change,
         reset: () => {
           setState(emptyOperationalState());

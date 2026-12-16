@@ -292,7 +292,7 @@ export function Home() {
   );
 }
 export function Catalog() {
-  const { state, publicBikes, publicStatus, refreshPublic } = useStore();
+  const { publicBikes, publicTotal, publicStatus, refreshPublic } = useStore();
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const get = (k: string) => params.get(k) || "";
@@ -300,35 +300,26 @@ export function Catalog() {
     setParams((p) => {
       if (v) p.set(k, v);
       else p.delete(k);
+      if (k !== "page") p.delete("page");
       return p;
     });
   }
-  const bikes = publicBikes
-    .filter(available)
-    .filter(
-      (b) =>
-        `${b.brand} ${b.model}`
-          .toLowerCase()
-          .includes(get("busca").toLowerCase()) &&
-        (!get("marca") || b.brand === get("marca")) &&
-        (!get("condicao") || b.condition === get("condicao")) &&
-        (!get("ano") || b.year >= +get("ano")) &&
-        (!get("km") || b.km <= +get("km")) &&
-        (!get("min") || promotionalPrice(b, state.promotions) >= +get("min")) &&
-        (!get("max") || promotionalPrice(b, state.promotions) <= +get("max")) &&
-        (!get("ofertas") || promotionalPrice(b, state.promotions) < b.price),
-    )
-    .sort((a, b) =>
-      get("ordem") === "menor"
-        ? promotionalPrice(a, state.promotions) -
-          promotionalPrice(b, state.promotions)
-        : get("ordem") === "maior"
-          ? promotionalPrice(b, state.promotions) -
-            promotionalPrice(a, state.promotions)
-          : get("ordem") === "ano"
-            ? b.year - a.year
-            : b.created.localeCompare(a.created),
-    );
+  const bikes = publicBikes;
+  const page = Math.max(Number(get("page") || 1), 1);
+  const pageCount = Math.max(Math.ceil(publicTotal / 12), 1);
+  const catalogQuery = {
+    page, pageSize: 12, search: get("busca") || undefined, brand: get("marca") || undefined,
+    condition: get("condicao") || undefined, minPrice: get("min") ? Number(get("min")) : undefined,
+    maxPrice: get("max") ? Number(get("max")) : undefined, minYear: get("ano") ? Number(get("ano")) : undefined,
+    maxKm: get("km") ? Number(get("km")) : undefined, offersOnly: get("ofertas") === "1",
+    order: get("ordem") === "menor" ? "lowest" as const : get("ordem") === "maior" ? "highest" as const : get("ordem") === "ano" ? "year" as const : "recent" as const,
+  };
+  const pages = Array.from({ length: pageCount }, (_, index) => index + 1)
+    .filter((item) => item === 1 || item === pageCount || Math.abs(item - page) <= 2);
+  function goToPage(nextPage: number) {
+    setParams((p) => { p.set("page", String(Math.min(Math.max(nextPage, 1), pageCount))); return p; });
+    document.querySelector(".catalog-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   return (
     <section className="section catalog">
       <div className="page-title">
@@ -429,7 +420,7 @@ export function Catalog() {
         </aside>
         <div>
           <div className="results-header">
-            <span>{bikes.length} motocicletas ilustrativas</span>
+            <span>{publicTotal ? `Exibindo ${(page - 1) * 12 + 1}–${Math.min(page * 12, publicTotal)} de ${publicTotal} motos` : "Nenhuma moto encontrada"}</span>
             <button
               className="filter-toggle"
               onClick={() => setFiltersOpen(!filtersOpen)}
@@ -449,7 +440,7 @@ export function Catalog() {
               </select>
             </label>
           </div>
-          {publicStatus === "loading" || publicStatus === "not-loaded" ? <p role="status">Carregando motocicletas…</p> : publicStatus === "error" ? <div className="empty"><h3>Não foi possível carregar as motocicletas</h3><button className="button" onClick={() => void refreshPublic()}>Tentar novamente</button></div> : bikes.length ? (
+          {publicStatus === "loading" || publicStatus === "not-loaded" ? <p role="status">Carregando motocicletas…</p> : publicStatus === "error" ? <div className="empty"><h3>Não foi possível carregar as motocicletas</h3><button className="button" onClick={() => void refreshPublic(catalogQuery)}>Tentar novamente</button></div> : bikes.length ? (
             <div className="bike-grid catalog-grid">
               {bikes.map((b) => (
                 <BikeCard key={b.id} bike={b} />
@@ -458,6 +449,11 @@ export function Catalog() {
           ) : (
             <Empty />
           )}
+          {publicStatus === "loaded" && pageCount > 1 && <nav className="catalog-pagination" aria-label="Paginação do catálogo">
+            <button className="pagination-button" onClick={() => goToPage(page - 1)} disabled={page === 1} aria-label="Página anterior">‹</button>
+            {pages.map((item, index) => <span key={item}>{index > 0 && item - pages[index - 1] > 1 && <span className="pagination-ellipsis" aria-hidden="true">…</span>}<button className="pagination-button" onClick={() => goToPage(item)} aria-current={item === page ? "page" : undefined} aria-label={`Página ${item}`}>{item}</button></span>)}
+            <button className="pagination-button" onClick={() => goToPage(page + 1)} disabled={page === pageCount} aria-label="Próxima página">›</button>
+          </nav>}
         </div>
       </div>
     </section>
@@ -487,7 +483,7 @@ export function Detail() {
           <div className="detail-photo">
             {b.photos.length ? (
               <img
-                src={b.photos[photo] || b.photos[0]}
+                src={b.imageVariants?.[photo]?.product || b.photos[photo] || b.photos[0]}
                 alt={`${b.brand} ${b.model}, foto ${photo + 1}`}
               />
             ) : (

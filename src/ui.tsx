@@ -77,10 +77,10 @@ export function Empty({
 export function Badge({ children }: { children: ReactNode }) {
   return <span className="badge">{children}</span>;
 }
-export function BikePhoto({ bike }: { bike: Bike }) {
+export function BikePhoto({ bike, variant = "thumbnail" }: { bike: Bike; variant?: "thumbnail" | "card" }) {
   return bike.photos.length ? (
     <img
-      src={bike.photos[0]}
+      src={bike.imageVariants?.[0]?.[variant] ?? bike.photos[0]}
       alt={`${bike.brand} ${bike.model}`}
       loading="lazy"
     />
@@ -110,7 +110,7 @@ export function BikeCard({ bike }: { bike: Bike }) {
   return (
     <article ref={cardRef} className="bike-card">
       <Link to={`/motos/${slug(bike)}`} className="bike-photo">
-        <BikePhoto bike={bike} />
+        <BikePhoto bike={bike} variant="card" />
         <span className="photo-badge">
           {price < bike.price ? "Oferta" : bike.condition}
         </span>

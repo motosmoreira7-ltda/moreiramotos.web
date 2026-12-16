@@ -25,6 +25,7 @@ export interface Bike {
   description: string;
   features: string;
   photos: string[];
+  imageVariants?: { thumbnail: string; card: string; product: string }[];
   created: string;
 }
 export interface Deal {
