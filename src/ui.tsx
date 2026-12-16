@@ -7,7 +7,7 @@ import { money, promotionalPrice, slug, whatsapp, type Bike } from "./domain";
 export function Brand() {
   const { state, settingsStatus } = useStore();
   const { pathname } = useLocation();
-  const settingsRoute = isPublicRoute(pathname) || isAdminRoute(pathname);
+  const settingsRoute = isPublicRoute(pathname) || isAdminRoute(pathname) || pathname === "/acesso";
   const waitingForSettings = settingsRoute && (settingsStatus === "not-loaded" || settingsStatus === "loading");
   return (
     <Link to="/" className="brand" aria-label="Moreira Motos — início">

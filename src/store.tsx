@@ -46,6 +46,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const adminSettingsRequest = useRef(0);
   const { pathname } = useLocation();
   const publicRoute = isPublicRoute(pathname);
+  const publicSettingsRoute = publicRoute || pathname === "/acesso";
   const adminRoute = isAdminRoute(pathname);
   const refreshPublic = useCallback(async () => {
     const requestId = ++publicRequest.current;
@@ -76,9 +77,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     let active = true;
-    if (!publicRoute) return () => { active = false; };
+    if (!publicSettingsRoute) return () => { active = false; };
     const settingsRequestId = ++publicSettingsRequest.current;
-    void refreshPublic();
+    if (publicRoute) void refreshPublic();
     setSettingsStatus("loading");
     void loadPublicSettings()
       .then((settings) => {
@@ -87,9 +88,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setSettingsStatus("loaded");
       })
       .catch(() => active && settingsRequestId === publicSettingsRequest.current && setSettingsStatus("error"));
-    if (isAuthenticated) void loadPaymentSettings().then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } }))).catch(() => undefined);
+    if (isAuthenticated && publicRoute) void loadPaymentSettings().then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } }))).catch(() => undefined);
     return () => { active = false; };
-  }, [isAuthenticated, publicRoute, refreshPublic]);
+  }, [isAuthenticated, publicRoute, publicSettingsRoute, refreshPublic]);
   useEffect(() => {
     if (isAuthenticated && adminRoute) void refreshAdminInventory();
   }, [adminRoute, isAuthenticated, refreshAdminInventory]);

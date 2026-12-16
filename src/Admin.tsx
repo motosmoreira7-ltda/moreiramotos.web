@@ -121,6 +121,9 @@ export function AdminLayout() {
   const { state } = useStore();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
+  const displayName = profile?.display_name && !profile.display_name.includes("@")
+    ? profile.display_name
+    : role === "owner" ? state.settings.name : "Vendedor";
   if (loading) return <div className="empty" role="status">Carregando sessão…</div>;
   if (!isAuthenticated || !role) {
     navigate("/acesso", { replace: true });
@@ -175,7 +178,8 @@ export function AdminLayout() {
           </span>
           <div className="user-menu">
             <span className="avatar">{role === "owner" ? "GM" : "VE"}</span>
-            <span className="user-email caption" title={profile?.display_name}>{profile?.display_name}</span>
+            <span className="user-email caption" title={displayName}>{displayName}</span>
+            <span className="user-role">{role === "owner" ? "Admin" : "Vendedor"}</span>
             <button className="logout-button" type="button" onClick={() => void signOut().then(() => navigate("/acesso"))}>
               <LogOut size={17} aria-hidden="true" /> Sair
             </button>
