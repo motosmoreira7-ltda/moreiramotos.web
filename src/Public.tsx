@@ -105,7 +105,7 @@ export function PublicLayout() {
           <span>
             © {new Date().getFullYear()} {s.name}.
           </span>
-          <span>Versão de revisão • Dados apenas nesta sessão</span>
+          <span>Informações institucionais atualizadas pelo gestor</span>
           <Link to="/privacidade">Privacidade</Link>
         </div>
       </footer>

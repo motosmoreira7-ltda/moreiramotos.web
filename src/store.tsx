@@ -42,6 +42,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settingsStatus, setSettingsStatus] = useState<Context["settingsStatus"]>("not-loaded");
   const publicRequest = useRef(0);
   const adminRequest = useRef(0);
+  const publicSettingsRequest = useRef(0);
+  const adminSettingsRequest = useRef(0);
   const { pathname } = useLocation();
   const publicRoute = isPublicRoute(pathname);
   const adminRoute = isAdminRoute(pathname);
@@ -75,15 +77,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     if (!publicRoute) return () => { active = false; };
+    const settingsRequestId = ++publicSettingsRequest.current;
     void refreshPublic();
     setSettingsStatus("loading");
     void loadPublicSettings()
       .then((settings) => {
-        if (!active) return;
+        if (!active || settingsRequestId !== publicSettingsRequest.current) return;
         setState((current) => ({ ...current, settings: { ...current.settings, ...settings } }));
         setSettingsStatus("loaded");
       })
-      .catch(() => active && setSettingsStatus("error"));
+      .catch(() => active && settingsRequestId === publicSettingsRequest.current && setSettingsStatus("error"));
     if (isAuthenticated) void loadPaymentSettings().then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } }))).catch(() => undefined);
     return () => { active = false; };
   }, [isAuthenticated, publicRoute, refreshPublic]);
@@ -92,13 +95,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [adminRoute, isAuthenticated, refreshAdminInventory]);
   useEffect(() => {
     if (!isAuthenticated || !adminRoute) return;
+    const settingsRequestId = ++adminSettingsRequest.current;
+    let active = true;
     setSettingsStatus("loading");
     void loadCompanySettings()
       .then((settings) => {
+        if (!active || settingsRequestId !== adminSettingsRequest.current) return;
         setState((current) => ({ ...current, settings: { ...current.settings, ...settings } }));
         setSettingsStatus("loaded");
       })
-      .catch(() => setSettingsStatus("error"));
+      .catch(() => active && settingsRequestId === adminSettingsRequest.current && setSettingsStatus("error"));
+    return () => { active = false; };
   }, [adminRoute, isAuthenticated]);
   function change(action: string, fn: (s: State) => State, notifyUser = true) {
     const next = fn(state);

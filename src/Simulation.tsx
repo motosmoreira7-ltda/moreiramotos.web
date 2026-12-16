@@ -50,7 +50,7 @@ function resultText(
     "",
     "*Valores sujeitos às condições comerciais vigentes e, quando aplicável, análise e aprovação de crédito.",
     `Contato: ${settings.whatsapp}`,
-    "Instagram: @moreira_motos7",
+    `Instagram: ${settings.instagram || "não informado"}`,
   );
   return lines.join("\n");
 }

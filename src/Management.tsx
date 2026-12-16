@@ -17,7 +17,7 @@ import { OwnerOnly, Metric, methods } from "./Admin";
 import { day, metrics, money, promotionalPrice, reportSales, today, uid, type PaymentMethod, type PaymentSettings } from "./domain";
 import { validatePaymentSettings } from "./simulation";
 import { SimulationPanel } from "./Simulation";
-import { COMPANY_SETTINGS_DRAFT_KEY, hasDraft, mergeCompanySettingsDraft } from "./drafts";
+import { COMPANY_SETTINGS_DRAFT_KEY, hasCompanySettingsChanges, hasDraft, mergeCompanySettingsDraft } from "./drafts";
 const buildReport: typeof import("./report").buildReport = (...args) =>
   import("./report").then((m) => m.buildReport(...args));
 export function Reports() {
@@ -445,6 +445,7 @@ export function Configuration() {
   });
   const [dirty, setDirty] = useState(() => hasDraft(sessionStorage.getItem(draftKey)));
   const [saving, setSaving] = useState(false);
+  const hasChanges = hasCompanySettingsChanges(form, state.settings, Boolean(logoFile));
   // Sync remote settings into the clean form; never overwrite an active draft.
   useEffect(() => {
     if (!dirty && !sessionStorage.getItem(draftKey)) setForm(state.settings);
@@ -574,7 +575,7 @@ export function Configuration() {
           <textarea name="about" value={form.about} onChange={(e) => updateField("about", e.target.value)} />
         </label>
         <div className="actions">
-          <button className="button" disabled={saving || !dirty}>{saving ? "Salvando…" : "Salvar configurações"}</button>
+          <button className="button" disabled={saving || !hasChanges}>{saving ? "Salvando…" : "Salvar configurações"}</button>
           {dirty && <button type="button" className="button outline" onClick={discardDraft}>Descartar alterações</button>}
         </div>
       </form>

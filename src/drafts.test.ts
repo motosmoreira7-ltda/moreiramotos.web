@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasDraft, mergeCompanySettingsDraft } from "./drafts";
+import { hasCompanySettingsChanges, hasDraft, mergeCompanySettingsDraft } from "./drafts";
 
 describe("draft de configurações", () => {
   it("restaura alterações textuais sobre a configuração remota", () => {
@@ -10,5 +10,11 @@ describe("draft de configurações", () => {
     expect(mergeCompanySettingsDraft(remote, null)).toEqual(remote);
     expect(mergeCompanySettingsDraft(remote, "{" )).toEqual(remote);
     expect(hasDraft(null)).toBe(false);
+  });
+  it("detecta alterações após a hidratação remota", () => {
+    const persisted = { name: "Moreira Motos", whatsapp: "88981518594", instagram: "@moreira_motos7", address: "Rua A", hours: "8h", about: "", lowStock: 0 };
+    expect(hasCompanySettingsChanges({ ...persisted, address: "Rua B" }, persisted)).toBe(true);
+    expect(hasCompanySettingsChanges(persisted, persisted)).toBe(false);
+    expect(hasCompanySettingsChanges(persisted, persisted, true)).toBe(true);
   });
 });
