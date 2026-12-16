@@ -1,4 +1,4 @@
-import type { Bike, PaymentSettings, Settings } from "./domain";
+import type { Bike, PaymentSettings, Settings, Status } from "./domain";
 import { requireSupabase } from "./lib/supabase";
 
 type PaymentRow = {
@@ -20,6 +20,87 @@ type CatalogRow = {
   description: string; features: string; created_at: string;
 };
 type CatalogImageRow = { motorcycle_id: string; public_url: string | null; storage_path: string; sort_order: number };
+type MotorcycleRow = CatalogRow & { kilometers: number; cost_cents: number; status: string; deleted_at: string | null };
+
+const statusToDb: Record<Status, string> = { "Disponível": "available", "Em negociação": "negotiating", Reservado: "reserved", Vendido: "sold", Indisponível: "unavailable", Arquivado: "archived" };
+const statusFromDb: Record<string, Status> = { available: "Disponível", negotiating: "Em negociação", reserved: "Reservado", sold: "Vendido", unavailable: "Indisponível", archived: "Arquivado" };
+
+function bikeFromRow(row: MotorcycleRow, images: CatalogImageRow[] = []): Bike {
+  return {
+    id: row.id, brand: row.brand, model: row.model, version: row.version, year: row.model_year, manufacture: row.manufacture_year,
+    km: row.kilometers, color: row.color, cc: row.engine_cc, fuel: row.fuel, condition: row.condition === "new" ? "Nova" : "Usada",
+    price: Number(row.asking_price_cents) / 100, cost: Number(row.cost_cents ?? 0) / 100, status: statusFromDb[row.status] ?? "Indisponível",
+    featured: Boolean(row.featured), description: row.description, features: row.features,
+    photos: images.sort((a, b) => a.sort_order - b.sort_order).map((image) => image.public_url ?? image.storage_path), created: row.created_at.slice(0, 10),
+  };
+}
+
+export async function loadInventory(): Promise<Bike[]> {
+  const client = requireSupabase();
+  const [{ data: motorcycles, error }, { data: images, error: imageError }] = await Promise.all([
+    client.from("motorcycles").select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, cost_cents, status, featured, description, features, created_at, deleted_at").is("deleted_at", null).order("created_at", { ascending: false }),
+    client.from("motorcycle_images").select("motorcycle_id, public_url, storage_path, sort_order").order("sort_order"),
+  ]);
+  if (error) throw error;
+  if (imageError) throw imageError;
+  const rows = (images ?? []) as CatalogImageRow[];
+  return ((motorcycles ?? []) as MotorcycleRow[]).map((row) => bikeFromRow(row, rows.filter((image) => image.motorcycle_id === row.id)));
+}
+
+export function motorcyclePayload(bike: Bike) {
+  return {
+    brand: bike.brand, model: bike.model, version: bike.version, manufacture_year: bike.manufacture, model_year: bike.year,
+    kilometers: bike.km, color: bike.color, engine_cc: bike.cc, fuel: bike.fuel, condition: bike.condition === "Nova" ? "new" : "used",
+    asking_price_cents: Math.round(bike.price * 100), cost_cents: Math.round(bike.cost * 100), status: statusToDb[bike.status], featured: bike.featured,
+    description: bike.description, features: bike.features,
+  };
+}
+
+export function buildMotorcycleStoragePath(motorcycleId: string, fileName: string) {
+  return `motorcycles/${motorcycleId}/${crypto.randomUUID()}-${fileName.replace(/[^a-z0-9._-]/gi, "-")}`;
+}
+
+export function validateMotorcycleFile(file: Pick<File, "type" | "size">) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Formato de imagem não permitido.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Cada imagem deve ter no máximo 5 MB.");
+}
+
+export async function createMotorcycle(bike: Bike) {
+  const client = requireSupabase();
+  const { data, error } = await client.from("motorcycles").insert(motorcyclePayload(bike)).select("id").single();
+  if (error) throw error;
+  return String(data.id);
+}
+
+export async function updateMotorcycle(bike: Bike) {
+  const client = requireSupabase();
+  const { error } = await client.from("motorcycles").update(motorcyclePayload(bike)).eq("id", bike.id);
+  if (error) throw error;
+}
+
+export async function uploadMotorcycleImages(motorcycleId: string, files: File[]) {
+  const client = requireSupabase();
+  const uploaded: string[] = [];
+  const { data: existingImages, error: existingError } = await client.from("motorcycle_images").select("id").eq("motorcycle_id", motorcycleId);
+  if (existingError) throw existingError;
+  const sortOffset = existingImages?.length ?? 0;
+  try {
+    for (const [index, file] of files.entries()) {
+      validateMotorcycleFile(file);
+      const path = buildMotorcycleStoragePath(motorcycleId, file.name);
+      const { error: uploadError } = await client.storage.from("moreira-public").upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      uploaded.push(path);
+      const publicUrl = client.storage.from("moreira-public").getPublicUrl(path).data.publicUrl;
+      const { error: imageError } = await client.from("motorcycle_images").insert({ motorcycle_id: motorcycleId, storage_path: path, public_url: publicUrl, alt_text: file.name, sort_order: sortOffset + index, is_primary: sortOffset === 0 && index === 0 });
+      if (imageError) { await client.storage.from("moreira-public").remove([path]); throw imageError; }
+    }
+    return uploaded;
+  } catch (error) {
+    if (uploaded.length) await client.storage.from("moreira-public").remove(uploaded);
+    throw error;
+  }
+}
 
 export async function loadPublicData(): Promise<{ bikes: Bike[]; settings: Partial<Settings> }> {
   const client = requireSupabase();

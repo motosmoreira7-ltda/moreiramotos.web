@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -34,6 +34,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useStore } from "./store";
 import { useAuth } from "./auth";
+import { createMotorcycle, loadInventory, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
 import { Badge, Brand, Empty, PageTitle } from "./ui";
 import { emptyBike } from "./demo";
 import {
@@ -401,29 +402,42 @@ function DealTable({ deals, state }: { deals: Deal[]; state: State }) {
   );
 }
 export function Stock() {
-  const { state, change, role } = useStore();
+  const { state, change, role, notify } = useStore();
+  const { isAuthenticated } = useAuth();
   const [edit, setEdit] = useState<BikeType | null | undefined>();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  async function refresh() {
+    setLoading(true); setLoadError("");
+    try { const bikes = await loadInventory(); change("Estoque carregado", (s) => ({ ...s, bikes })); }
+    catch (error) { setLoadError(error instanceof Error ? error.message : "Não foi possível carregar o estoque."); }
+    finally { setLoading(false); }
+  }
+  // The effect intentionally synchronizes the remote inventory after authentication.
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
+  useEffect(() => { if (isAuthenticated) void refresh(); }, [isAuthenticated]);
   if (edit !== undefined)
     return (
       <BikeForm
         initial={edit}
-        onCancel={() => setEdit(undefined)}
-        onSave={(bike) => {
-          change(
-            edit ? "Motocicleta atualizada" : "Motocicleta cadastrada",
-            (s) => ({
-              ...s,
-              bikes: edit
-                ? s.bikes.map((b) => (b.id === bike.id ? bike : b))
-                : [bike, ...s.bikes],
-            }),
-          );
-          setEdit(undefined);
+        onCancel={() => { sessionStorage.removeItem("moreira-bike-draft"); setEdit(undefined); }}
+        onSave={async (bike, files) => {
+          try {
+            const id = edit ? bike.id : await createMotorcycle(bike);
+            const savedBike = { ...bike, id };
+            if (edit) await updateMotorcycle(savedBike);
+            let imageError = "";
+            if (files.length) { try { await uploadMotorcycleImages(id, files); } catch (error) { imageError = error instanceof Error ? error.message : "Uma ou mais imagens falharam."; } }
+            await refresh(); sessionStorage.removeItem("moreira-bike-draft"); setEdit(undefined);
+            notify(imageError ? `Motocicleta cadastrada, mas uma ou mais imagens não puderam ser enviadas: ${imageError}` : "Motocicleta salva no Supabase.");
+          } catch (error) { notify(error instanceof Error ? `Não foi possível salvar: ${error.message}` : "Não foi possível salvar a motocicleta."); }
         }}
       />
     );
+  if (loading) return <div className="empty" role="status">Carregando estoque…</div>;
+  if (loadError) return <div className="empty"><h3>Não foi possível carregar o estoque</h3><p>{loadError}</p><button className="button" onClick={() => void refresh()}>Tentar novamente</button></div>;
   const bikes = state.bikes.filter(
     (b) =>
       `${b.brand} ${b.model}`.toLowerCase().includes(search.toLowerCase()) &&
@@ -535,20 +549,33 @@ export function BikeForm({
   onCancel,
 }: {
   initial: BikeType | null;
-  onSave: (b: BikeType) => void;
+  onSave: (b: BikeType, files: File[]) => Promise<void>;
   onCancel: () => void;
 }) {
   const { notify } = useStore();
+  const draftKey = "moreira-bike-draft";
+  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [saving, setSaving] = useState(false);
   const [photos, setPhotos] = useState(initial?.photos || []);
   const [status, setStatus] = useState<Status>(initial?.status || "Disponível");
   const [featured, setFeatured] = useState(initial?.featured || false);
+  let draft: Partial<BikeType> = {};
+  if (!initial) {
+    try { draft = JSON.parse(sessionStorage.getItem(draftKey) || "{}"); } catch { draft = {}; }
+  }
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<z.input<typeof bikeSchema>, unknown, z.output<typeof bikeSchema>>(
-    { resolver: zodResolver(bikeSchema), defaultValues: initial || emptyBike },
+    { resolver: zodResolver(bikeSchema), defaultValues: initial || { ...emptyBike, ...draft } },
   );
+  const watched = watch();
+  useEffect(() => {
+    if (!initial) sessionStorage.setItem(draftKey, JSON.stringify(watched));
+  }, [initial, watched]);
+  useEffect(() => () => { photos.filter((photo) => photo.startsWith("blob:")).forEach((photo) => URL.revokeObjectURL(photo)); }, [photos]);
   async function upload(files: FileList | null) {
     if (!files) return;
     const good = [...files];
@@ -563,18 +590,8 @@ export function BikeForm({
       notify("Use até 8 fotos JPEG, PNG ou WebP de até 5 MB cada.");
       return;
     }
-    const results = await Promise.all(
-      good.map(
-        (f) =>
-          new Promise<string>((resolve, reject) => {
-            const r = new FileReader();
-            r.onload = () => resolve(String(r.result));
-            r.onerror = reject;
-            r.readAsDataURL(f);
-          }),
-      ),
-    );
-    setPhotos((p) => [...p, ...results]);
+    setNewFiles((p) => [...p, ...good]);
+    setPhotos((p) => [...p, ...good.map((file) => URL.createObjectURL(file))]);
   }
   const fields: [keyof z.input<typeof bikeSchema>, string, string][] = [
     ["brand", "Marca", "text"],
@@ -594,24 +611,26 @@ export function BikeForm({
         title={initial ? "Editar motocicleta" : "Cadastrar motocicleta"}
         description="Dados de revisão. Não insira documentos ou dados pessoais reais."
         action={
-          <button className="button outline" onClick={onCancel}>
+          <button className="button outline" type="button" onClick={() => { if (!initial && Object.values(watched).some((value) => String(value ?? "").trim())) { if (!window.confirm("Descartar o rascunho desta motocicleta?")) return; } onCancel(); }}>
             Voltar ao estoque
           </button>
         }
       />
       <form
         className="panel edit-form"
-        onSubmit={handleSubmit((v) =>
-          onSave({
+        onSubmit={handleSubmit(async (v) => {
+          setSaving(true);
+          await onSave({
             ...emptyBike,
             ...initial,
             ...v,
             id: initial?.id || uid(),
-            photos,
+            photos: initial?.photos || [],
             status,
             featured,
-          }),
-        )}
+          }, newFiles);
+          setSaving(false);
+        })}
       >
         <h2>Identificação e valores</h2>
         <div className="form-grid">
@@ -714,8 +733,8 @@ export function BikeForm({
             </div>
           ))}
         </div>
-        <button className="button" type="submit">
-          Salvar motocicleta na revisão
+        <button className="button" type="submit" disabled={saving}>
+          {saving ? "Salvando…" : "Salvar motocicleta"}
         </button>
       </form>
     </>
@@ -1221,7 +1240,7 @@ export function Purchases() {
         <BikeForm
           initial={null}
           onCancel={() => setAdding(false)}
-          onSave={(bike) => {
+          onSave={async (bike) => {
             change("Compra registrada", (s) => ({
               ...s,
               bikes: [bike, ...s.bikes],
