@@ -120,7 +120,7 @@ export function PublicLayout() {
             © {new Date().getFullYear()} {s.name}.
           </span>
           <Link to="/privacidade">Privacidade</Link>
-          <span className="footer-credit">Desenvolvido por <strong>NEXORA</strong></span>
+          <span className="footer-credit">Desenvolvido por <img src="/nexora-white.png" alt="NEXORA" /></span>
         </div>
       </footer>
       <WhatsApp className="floating-whatsapp">Conversar</WhatsApp>
