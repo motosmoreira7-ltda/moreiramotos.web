@@ -28,6 +28,13 @@ input:disabled, select:disabled, textarea:disabled { color: var(--secondary); ba
 input[type=checkbox] { accent-color: var(--brand-action); }
 .button, .button.compact { min-height: 46px; padding: 11px 20px; font-size: 15px; border-radius: var(--radius-control); }
 .button.outline { background: var(--control); border-color: #555; }
+.admin-content .page-title .button-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.admin-content .page-title .button-row > .button { min-height: 46px; padding: 11px 20px; border-radius: var(--radius-control); line-height: 1.2; }
+.admin-content .page-title .button-row > .button.outline,
+.admin-content .page-title .button-row > .button.outline:hover,
+.admin-content .page-title .button-row > .button.outline:active { background: var(--panel); color: var(--foreground); border-color: transparent; }
+.admin-content .page-title .button-row > .button.outline:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (max-width: 560px) { .admin-content .page-title .button-row { width: 100%; } .admin-content .page-title .button-row > .button { flex: 1 1 220px; } }
 .button:active:not(:disabled) { transform: translateY(1px); }
 .button:disabled { opacity: 1; background: #292929; border-color: var(--border); color: var(--secondary); }
 .text-button, .text-link { color: var(--foreground); min-height: 44px; }
