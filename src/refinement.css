@@ -38,7 +38,11 @@ input[type=checkbox] { accent-color: var(--brand-action); }
 .whatsapp-action.button:hover, .floating-whatsapp:hover { background: var(--whatsapp-hover); color: #fff; border-color: var(--whatsapp-hover); }
 .whatsapp-action.whatsapp-home-action,
 .whatsapp-action.whatsapp-home-action:hover,
-.whatsapp-action.whatsapp-home-action:active { border-color: transparent; }
+.whatsapp-action.whatsapp-home-action:active,
+.whatsapp-action.whatsapp-home-action:visited { border-color: transparent; outline: none; box-shadow: none; }
+.whatsapp-action.whatsapp-home-action:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.whatsapp-action.whatsapp-home-action::before,
+.whatsapp-action.whatsapp-home-action::after { content: none; }
 .floating-whatsapp { min-height: 48px; font-size: 14px; }
 .footer-main { max-width: 1280px; margin-inline: auto; padding: 56px 24px; grid-template-columns: 1.2fr 1fr 1.1fr 1.45fr; gap: clamp(24px, 3vw, 44px); }
 .footer-main h3 { color: var(--foreground); font-size: 16px; margin: 0 0 20px; }
