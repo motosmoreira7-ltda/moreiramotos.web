@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Bike,
@@ -83,7 +83,6 @@ const navigation = [
 ] as const;
 export function Access() {
   const { signIn, isAuthenticated, loading, error } = useAuth();
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
@@ -94,8 +93,7 @@ export function Access() {
     if (!result.ok) setMessage(result.message ?? "Não foi possível entrar.");
   }
   if (isAuthenticated) {
-    navigate("/painel", { replace: true });
-    return null;
+    return <Navigate to="/painel" replace />;
   }
   return (
     <section className="access-page">
@@ -126,8 +124,7 @@ export function AdminLayout() {
     : role === "owner" ? state.settings.name : "Vendedor";
   if (loading) return <div className="empty" role="status">Carregando sessão…</div>;
   if (!isAuthenticated || !role) {
-    navigate("/acesso", { replace: true });
-    return null;
+    return <Navigate to="/acesso" replace />;
   }
   return (
     <div className="admin-shell">
