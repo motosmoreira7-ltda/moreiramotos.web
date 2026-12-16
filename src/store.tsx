@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+/* eslint-disable react-hooks/set-state-in-effect */
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { uid, type State } from "./domain";
 import { useAuth } from "./auth";
 import { loadPaymentSettings, loadPublicData } from "./supabase-data";
+import { isPublicRoute } from "./public-bootstrap";
 interface Context {
   state: State;
   change: (action: string, fn: (s: State) => State) => void;
@@ -10,6 +12,8 @@ interface Context {
   role: "owner" | "seller";
   notice: string;
   notify: (s: string) => void;
+  publicStatus: "not-loaded" | "loading" | "loaded" | "error";
+  refreshPublic: () => Promise<void>;
 }
 const Store = createContext<Context>(null!);
 function emptyOperationalState(): State {
@@ -29,16 +33,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { role: authRole } = useAuth();
   const { isAuthenticated } = useAuth();
   const [notice, notify] = useState("");
+  const [publicStatus, setPublicStatus] = useState<Context["publicStatus"]>("not-loaded");
+  const publicRequest = useRef(0);
   const { pathname } = useLocation();
+  const publicRoute = isPublicRoute(pathname);
+  const refreshPublic = useCallback(async () => {
+    const requestId = ++publicRequest.current;
+    setPublicStatus("loading");
+    try {
+      const { bikes, settings } = await loadPublicData();
+      if (requestId !== publicRequest.current) return;
+      setState((current) => ({ ...current, bikes, settings: { ...current.settings, ...settings } }));
+      setPublicStatus("loaded");
+    } catch (error) {
+      if (requestId !== publicRequest.current) return;
+      setPublicStatus("error");
+      if (import.meta.env.DEV) console.error("Falha ao carregar catálogo público", error);
+    }
+  }, []);
   useEffect(() => {
     let active = true;
-    if (pathname === "/acesso") return () => { active = false; };
-    void loadPublicData()
-      .then(({ bikes, settings }) => active && setState((current) => ({ ...current, bikes, settings: { ...current.settings, ...settings } })))
-      .catch(() => undefined);
+    if (!publicRoute) return () => { active = false; };
+    void refreshPublic();
     if (isAuthenticated) void loadPaymentSettings().then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } }))).catch(() => undefined);
     return () => { active = false; };
-  }, [isAuthenticated, pathname]);
+  }, [isAuthenticated, publicRoute, refreshPublic]);
   function change(action: string, fn: (s: State) => State) {
     const next = fn(state);
     setState({
@@ -67,6 +86,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         role: authRole ?? "seller",
         notice,
         notify,
+        publicStatus,
+        refreshPublic,
       }}
     >
       {children}

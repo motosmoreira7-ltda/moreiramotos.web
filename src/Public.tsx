@@ -122,7 +122,7 @@ export function PublicLayout() {
 }
 export function Home() {
   const navigate = useNavigate();
-  const { state } = useStore();
+  const { state, publicStatus, refreshPublic } = useStore();
   const [search, setSearch] = useState("");
   const [brand, setBrand] = useState("");
   const bikes = state.bikes.filter(available);
@@ -202,12 +202,7 @@ export function Home() {
             Ver todas as motos <ArrowUpRight size={20} />
           </Link>
         </div>
-        <div className="bike-grid">
-          {selectHomeBikes(bikes, 3)
-            .map((b) => (
-              <BikeCard key={b.id} bike={b} />
-            ))}
-        </div>
+        {publicStatus === "loading" || publicStatus === "not-loaded" ? <p role="status">Carregando motocicletas…</p> : publicStatus === "error" ? <div className="empty"><h3>Não foi possível carregar as motocicletas</h3><button className="button" onClick={() => void refreshPublic()}>Tentar novamente</button></div> : <div className="bike-grid">{selectHomeBikes(bikes, 3).map((b) => <BikeCard key={b.id} bike={b} />)}</div>}
         <p className="caption">
           Consulte as motocicletas disponíveis no estoque atual.
         </p>
@@ -291,7 +286,7 @@ export function Home() {
   );
 }
 export function Catalog() {
-  const { state } = useStore();
+  const { state, publicStatus, refreshPublic } = useStore();
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const get = (k: string) => params.get(k) || "";
@@ -448,7 +443,7 @@ export function Catalog() {
               </select>
             </label>
           </div>
-          {bikes.length ? (
+          {publicStatus === "loading" || publicStatus === "not-loaded" ? <p role="status">Carregando motocicletas…</p> : publicStatus === "error" ? <div className="empty"><h3>Não foi possível carregar as motocicletas</h3><button className="button" onClick={() => void refreshPublic()}>Tentar novamente</button></div> : bikes.length ? (
             <div className="bike-grid catalog-grid">
               {bikes.map((b) => (
                 <BikeCard key={b.id} bike={b} />
