@@ -22,6 +22,19 @@ type CatalogRow = {
 type CatalogImageRow = { motorcycle_id: string; public_url: string | null; storage_path: string; sort_order: number };
 type MotorcycleRow = CatalogRow & { kilometers: number; cost_cents: number; status: string; deleted_at: string | null };
 
+function logSupabaseError(context: string, error: { code?: string; message?: string; details?: string; hint?: string }) {
+  if (import.meta.env.DEV) console.error(context, {
+    code: error.code, message: error.message, details: error.details, hint: error.hint,
+  });
+}
+
+export function publicStorageUrl(path: string | null | undefined) {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  const client = requireSupabase();
+  return client.storage.from("moreira-public").getPublicUrl(path).data.publicUrl;
+}
+
 const statusToDb: Record<Status, string> = { "Disponível": "available", "Em negociação": "negotiating", Reservado: "reserved", Vendido: "sold", Indisponível: "unavailable", Arquivado: "archived" };
 const statusFromDb: Record<string, Status> = { available: "Disponível", negotiating: "Em negociação", reserved: "Reservado", sold: "Vendido", unavailable: "Indisponível", archived: "Arquivado" };
 
@@ -132,7 +145,7 @@ export async function loadPublicData(): Promise<{ bikes: Bike[]; settings: Parti
       photos: imageRows.filter((image) => image.motorcycle_id === row.id).map((image) => image.public_url ?? image.storage_path),
       created: row.created_at.slice(0, 10),
     })),
-    settings: storefront ? { name: storefront.name, whatsapp: storefront.whatsapp, instagram: storefront.instagram, address: storefront.address, hours: storefront.hours, about: storefront.about, logo: storefront.logo_path ?? "", lowStock: storefront.low_stock_threshold } : {},
+    settings: storefront ? { name: storefront.name, whatsapp: storefront.whatsapp, instagram: storefront.instagram, address: storefront.address, hours: storefront.hours, about: storefront.about, logo: publicStorageUrl(storefront.logo_path), lowStock: storefront.low_stock_threshold } : {},
   };
 }
 
@@ -181,28 +194,49 @@ export async function savePaymentSettings(settings: PaymentSettings, userId: str
     { method: "financing", enabled: settings.financing.enabled, discount_percent: settings.financing.discountPercent ?? 0, monthly_rate_percent: settings.financing.monthlyRatePercent ?? 0, min_entry_cents: settings.financing.minEntryCents ?? 0, max_installments: settings.financing.terms.length || null, updated_by: userId },
   ] as const;
   const { data, error } = await client.from("payment_settings").upsert(rows, { onConflict: "method" }).select("id, method");
-  if (error) throw error;
+  if (error) { logSupabaseError("Falha ao salvar payment_settings", error); throw error; }
   const cardSetting = (data as Array<{ id: string; method: string }>).find((row) => row.method === "card");
   if (!cardSetting) throw new Error("Configuração de cartão não retornada.");
   const { error: deleteError } = await client.from("card_installment_rules").delete().eq("payment_setting_id", cardSetting.id);
-  if (deleteError) throw deleteError;
+  if (deleteError) { logSupabaseError("Falha ao substituir card_installment_rules", deleteError); throw deleteError; }
   if (settings.card.rules.length) {
     const { error: insertError } = await client.from("card_installment_rules").insert(settings.card.rules.map((rule) => ({
       payment_setting_id: cardSetting.id,
       installments: rule.installments,
       adjustment_percent: rule.adjustmentPercent ?? 0,
     })));
-    if (insertError) throw insertError;
+    if (insertError) { logSupabaseError("Falha ao inserir card_installment_rules", insertError); throw insertError; }
   }
 }
 
-export async function saveCompanySettings(settings: Settings, userId: string) {
+export async function saveCompanySettings(settings: Settings, userId: string, logoPath?: string) {
   const client = requireSupabase();
-  const { error } = await client.from("company_settings").upsert({
+  const payload: Record<string, unknown> = {
     singleton_key: "default", name: settings.name, whatsapp: settings.whatsapp,
     instagram: settings.instagram, address: settings.address, hours: settings.hours,
-    about: settings.about, logo_path: settings.logo || null,
+    about: settings.about,
     low_stock_threshold: settings.lowStock, updated_by: userId,
-  }, { onConflict: "singleton_key" });
-  if (error) throw error;
+  };
+  if (logoPath !== undefined) payload.logo_path = logoPath || null;
+  const { error } = await client.from("company_settings").upsert(payload, { onConflict: "singleton_key" });
+  if (error) { logSupabaseError("Falha ao salvar company_settings", error); throw error; }
+}
+
+export async function uploadCompanyLogo(file: File) {
+  validateCompanyLogo(file);
+  const client = requireSupabase();
+  const path = `branding/${crypto.randomUUID()}-${file.name.replace(/[^a-z0-9._-]/gi, "-")}`;
+  const { error } = await client.storage.from("moreira-public").upload(path, file, { contentType: file.type, upsert: false });
+  if (error) { logSupabaseError("Falha ao enviar logo", error); throw error; }
+  return { path, publicUrl: client.storage.from("moreira-public").getPublicUrl(path).data.publicUrl };
+}
+
+export function validateCompanyLogo(file: Pick<File, "type" | "size">) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Escolha PNG, JPEG ou WebP.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("A logo deve ter no máximo 5 MB.");
+}
+
+export async function removePublicFile(path: string) {
+  const { error } = await requireSupabase().storage.from("moreira-public").remove([path]);
+  if (error) logSupabaseError("Falha ao remover arquivo temporário", error);
 }

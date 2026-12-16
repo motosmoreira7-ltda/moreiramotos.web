@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import { useStore } from "./store";
 import { useAuth } from "./auth";
-import { loadPaymentSettings, saveCompanySettings, savePaymentSettings } from "./supabase-data";
+import { loadPaymentSettings, removePublicFile, saveCompanySettings, savePaymentSettings, uploadCompanyLogo, validateCompanyLogo } from "./supabase-data";
 import { PageTitle, Empty, Badge } from "./ui";
 import { OwnerOnly, Metric, methods } from "./Admin";
 import { day, metrics, money, promotionalPrice, reportSales, today, uid, type PaymentMethod, type PaymentSettings } from "./domain";
@@ -435,20 +435,21 @@ export function Team() {
   );
 }
 export function Configuration() {
-  const { state, change, notify, reset } = useStore();
+  const { state, change, notify } = useStore();
   const { user } = useAuth();
   const draftKey = COMPANY_SETTINGS_DRAFT_KEY;
-  const [logo] = useState(state.settings.logo);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState(state.settings.logo);
   const [form, setForm] = useState(() => {
     return mergeCompanySettingsDraft(state.settings, sessionStorage.getItem(draftKey));
   });
   const [dirty, setDirty] = useState(() => hasDraft(sessionStorage.getItem(draftKey)));
-  const [resetOpen, setResetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   // Sync remote settings into the clean form; never overwrite an active draft.
   useEffect(() => {
     if (!dirty && !sessionStorage.getItem(draftKey)) setForm(state.settings);
   }, [state.settings, dirty, draftKey]);
+  useEffect(() => () => { if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview); }, [logoPreview]);
   function updateField<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     const next = { ...form, [key]: value };
     setForm(next); setDirty(true); sessionStorage.setItem(draftKey, JSON.stringify(next));
@@ -467,21 +468,24 @@ export function Configuration() {
         onSubmit={async (e) => {
           e.preventDefault();
           const instagram = form.instagram;
-          try {
-            if (new URL(instagram).protocol !== "https:") throw new Error();
-          } catch {
-            notify("Informe uma URL HTTPS válida para o Instagram.");
+          if (!/^@[a-z0-9._]+$/i.test(instagram) && !/^https:\/\//i.test(instagram)) {
+            notify("Informe um @usuário ou uma URL HTTPS válida para o Instagram.");
             return;
           }
-          const nextSettings = { ...state.settings, ...form, instagram, lowStock: Number(form.lowStock), logo };
+          let uploadedLogo: { path: string; publicUrl: string } | null = null;
+          const nextSettings = { ...state.settings, ...form, instagram, lowStock: Number(form.lowStock), logo: logoPreview };
           if (!user) { notify("Sua sessão não está disponível."); return; }
           try {
             setSaving(true);
-            await saveCompanySettings(nextSettings, user.id);
-            change("Configurações atualizadas", (s) => ({ ...s, settings: nextSettings }));
-            sessionStorage.removeItem(draftKey); setDirty(false); setForm(nextSettings);
-          } catch {
-            notify("Não foi possível salvar as configurações.");
+            if (logoFile) uploadedLogo = await uploadCompanyLogo(logoFile);
+            const savedSettings = uploadedLogo ? { ...nextSettings, logo: uploadedLogo.publicUrl } : nextSettings;
+            await saveCompanySettings(savedSettings, user.id, uploadedLogo?.path);
+            change("Configurações atualizadas", (s) => ({ ...s, settings: savedSettings }), false);
+            sessionStorage.removeItem(draftKey); setDirty(false); setForm(savedSettings); setLogoFile(null); setLogoPreview(savedSettings.logo);
+            notify("Configurações salvas com sucesso.");
+          } catch (error) {
+            if (uploadedLogo) await removePublicFile(uploadedLogo.path);
+            notify(error instanceof Error ? `Não foi possível salvar as configurações: ${error.message}` : "Não foi possível salvar as configurações.");
           } finally { setSaving(false); }
         }}
       >
@@ -503,7 +507,7 @@ export function Configuration() {
           <label>
             Instagram
             <input
-              type="url"
+              type="text"
               required
               name="instagram"
               value={form.instagram} onChange={(e) => updateField("instagram", e.target.value)}
@@ -529,21 +533,15 @@ export function Configuration() {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (!f) return;
-              if (
-                !["image/png", "image/jpeg", "image/webp"].includes(f.type) ||
-                f.size > 5 * 1024 * 1024
-              ) {
-                notify("Escolha PNG, JPEG ou WebP com até 5 MB.");
-                return;
-              }
-              notify("O Storage da logomarca ainda precisa ser configurado antes do upload.");
+              try { validateCompanyLogo(f); } catch (error) { notify(error instanceof Error ? error.message : "Arquivo de logo inválido."); return; }
+              setLogoFile(f); setLogoPreview(URL.createObjectURL(f)); setDirty(true);
             }}
           />
         </label>
-        {logo && (
+        {logoPreview && (
           <img
             className="logo-preview"
-            src={logo}
+            src={logoPreview}
             alt="Prévia da logomarca original"
           />
         )}
@@ -578,33 +576,6 @@ export function Configuration() {
         </div>
       </form>
       <PaymentSettingsPanel />
-      <div className="panel">
-        <h2>Reiniciar alterações locais</h2>
-        <p>Descarta somente as alterações locais desta sessão.</p>
-        {resetOpen ? (
-          <div className="actions">
-            <button
-              className="button"
-              onClick={() => {
-                reset();
-                setResetOpen(false);
-              }}
-            >
-              Confirmar reinício
-            </button>
-            <button
-              className="button outline"
-              onClick={() => setResetOpen(false)}
-            >
-              Cancelar
-            </button>
-          </div>
-        ) : (
-          <button className="button outline" onClick={() => setResetOpen(true)}>
-            Reiniciar dados de exemplo
-          </button>
-        )}
-      </div>
     </OwnerOnly>
   );
 }
@@ -756,19 +727,19 @@ function PaymentSettingsPanel() {
       notify("Você não possui permissão para realizar esta ação.");
       return;
     }
+    try { validatePaymentSettings(draft); }
+    catch (error) { notify(error instanceof Error ? error.message : "Revise as condições informadas."); return; }
     try {
-      validatePaymentSettings(draft);
       setSaving(true);
       await savePaymentSettings(draft, user.id);
       change("Condições de pagamento atualizadas", (current) => ({
         ...current,
         settings: { ...current.settings, payment: draft },
-      }));
+      }), false);
+      notify("Condições de pagamento salvas com sucesso.");
     } catch (error) {
-      notify(error instanceof Error ? error.message : "Revise as condições informadas.");
-    } finally {
-      setSaving(false);
-    }
+      notify(error instanceof Error ? `Não foi possível salvar as condições: ${error.message}` : "Não foi possível salvar as condições.");
+    } finally { setSaving(false); }
   }
 
   return (
