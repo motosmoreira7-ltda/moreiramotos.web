@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPublicRoute } from "./public-bootstrap";
+import { isAdminRoute, isPublicRoute } from "./public-bootstrap";
 
 describe("bootstrap público", () => {
   it("carrega Home, catálogo e detalhe em cold start", () => {
@@ -14,5 +14,11 @@ describe("bootstrap público", () => {
   it("não carrega catálogo na tela de acesso nem no painel", () => {
     expect(isPublicRoute("/acesso")).toBe(false);
     expect(isPublicRoute("/painel/estoque")).toBe(false);
+  });
+  it("trata o painel inteiro como namespace administrativo", () => {
+    expect(isAdminRoute("/painel")).toBe(true);
+    expect(isAdminRoute("/painel/estoque")).toBe(true);
+    expect(isAdminRoute("/painel/configuracoes")).toBe(true);
+    expect(isAdminRoute("/motos")).toBe(false);
   });
 });

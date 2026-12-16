@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import { uid, type State } from "./domain";
 import { useAuth } from "./auth";
 import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData, loadPublicSettings } from "./supabase-data";
-import { isPublicRoute } from "./public-bootstrap";
+import { isAdminRoute, isPublicRoute } from "./public-bootstrap";
 interface Context {
   state: State;
   publicBikes: State["bikes"];
@@ -42,8 +42,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const adminRequest = useRef(0);
   const { pathname } = useLocation();
   const publicRoute = isPublicRoute(pathname);
-  const adminRoute = pathname === "/painel";
-  const settingsRoute = pathname === "/painel/configuracoes";
+  const adminRoute = isAdminRoute(pathname);
   const refreshPublic = useCallback(async () => {
     const requestId = ++publicRequest.current;
     setPublicStatus("loading");
@@ -87,11 +86,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (isAuthenticated && adminRoute) void refreshAdminInventory();
   }, [adminRoute, isAuthenticated, refreshAdminInventory]);
   useEffect(() => {
-    if (!isAuthenticated || !settingsRoute) return;
+    if (!isAuthenticated || !adminRoute) return;
     void loadCompanySettings()
       .then((settings) => setState((current) => ({ ...current, settings: { ...current.settings, ...settings } })))
       .catch(() => undefined);
-  }, [isAuthenticated, settingsRoute]);
+  }, [adminRoute, isAuthenticated]);
   function change(action: string, fn: (s: State) => State, notifyUser = true) {
     const next = fn(state);
     setState({
