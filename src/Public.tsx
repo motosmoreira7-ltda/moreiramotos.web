@@ -152,7 +152,7 @@ export function Home() {
             <Link to="/motos" className="button">
               Ver motocicletas <ArrowUpRight size={19} />
             </Link>
-            <WhatsApp className="button outline">
+            <WhatsApp className="button outline whatsapp-home-action">
               Conversar com a equipe
             </WhatsApp>
           </div>
