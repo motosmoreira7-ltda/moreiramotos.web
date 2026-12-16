@@ -187,15 +187,14 @@ export async function loadPaymentSettings(): Promise<PaymentSettings> {
 
 export async function savePaymentSettings(settings: PaymentSettings, userId: string) {
   const client = requireSupabase();
-  const rows = [
-    { method: "pix", enabled: settings.pix.enabled, discount_percent: settings.pix.discountPercent ?? 0, monthly_rate_percent: null, min_entry_cents: null, max_installments: null, updated_by: userId },
-    { method: "cash", enabled: settings.cash.enabled, discount_percent: settings.cash.discountPercent ?? 0, monthly_rate_percent: null, min_entry_cents: null, max_installments: null, updated_by: userId },
-    { method: "card", enabled: settings.card.enabled, discount_percent: settings.card.discountPercent ?? 0, monthly_rate_percent: null, min_entry_cents: settings.card.minEntryCents ?? 0, max_installments: settings.card.rules.length || null, updated_by: userId },
-    { method: "financing", enabled: settings.financing.enabled, discount_percent: settings.financing.discountPercent ?? 0, monthly_rate_percent: settings.financing.monthlyRatePercent ?? 0, min_entry_cents: settings.financing.minEntryCents ?? 0, max_installments: settings.financing.terms.length || null, updated_by: userId },
-  ] as const;
-  const { data, error } = await client.from("payment_settings").upsert(rows, { onConflict: "method" }).select("id, method");
-  if (error) { logSupabaseError("Falha ao salvar payment_settings", error); throw error; }
-  const cardSetting = (data as Array<{ id: string; method: string }>).find((row) => row.method === "card");
+  const rows = paymentSettingsRows(settings, userId);
+  const updated = [] as Array<{ id: string; method: string }>;
+  for (const row of rows) {
+    const { data, error } = await client.from("payment_settings").update(row).eq("method", row.method).select("id, method").single();
+    if (error) { logSupabaseError(`Falha ao atualizar payment_settings (${row.method})`, error); throw error; }
+    updated.push(data as { id: string; method: string });
+  }
+  const cardSetting = updated.find((row) => row.method === "card");
   if (!cardSetting) throw new Error("Configuração de cartão não retornada.");
   const { error: deleteError } = await client.from("card_installment_rules").delete().eq("payment_setting_id", cardSetting.id);
   if (deleteError) { logSupabaseError("Falha ao substituir card_installment_rules", deleteError); throw deleteError; }
@@ -209,17 +208,31 @@ export async function savePaymentSettings(settings: PaymentSettings, userId: str
   }
 }
 
+export function paymentSettingsRows(settings: PaymentSettings, userId: string) {
+  return [
+    { method: "pix", enabled: settings.pix.enabled, discount_percent: settings.pix.discountPercent ?? 0, monthly_rate_percent: null, min_entry_cents: null, max_installments: null, updated_by: userId },
+    { method: "cash", enabled: settings.cash.enabled, discount_percent: settings.cash.discountPercent ?? 0, monthly_rate_percent: null, min_entry_cents: null, max_installments: null, updated_by: userId },
+    { method: "card", enabled: settings.card.enabled, discount_percent: settings.card.discountPercent ?? 0, monthly_rate_percent: null, min_entry_cents: settings.card.minEntryCents ?? 0, max_installments: settings.card.rules.length || null, updated_by: userId },
+    { method: "financing", enabled: settings.financing.enabled, discount_percent: settings.financing.discountPercent ?? 0, monthly_rate_percent: settings.financing.monthlyRatePercent ?? 0, min_entry_cents: settings.financing.minEntryCents ?? 0, max_installments: settings.financing.terms.length || null, updated_by: userId },
+  ] as const;
+}
+
 export async function saveCompanySettings(settings: Settings, userId: string, logoPath?: string) {
   const client = requireSupabase();
+  const payload = companySettingsPayload(settings, userId, logoPath);
+  const { error } = await client.from("company_settings").update(payload).eq("singleton_key", "default").select("id").single();
+  if (error) { logSupabaseError("Falha ao atualizar company_settings", error); throw error; }
+}
+
+export function companySettingsPayload(settings: Settings, userId: string, logoPath?: string) {
   const payload: Record<string, unknown> = {
-    singleton_key: "default", name: settings.name, whatsapp: settings.whatsapp,
+    name: settings.name, whatsapp: settings.whatsapp,
     instagram: settings.instagram, address: settings.address, hours: settings.hours,
     about: settings.about,
     low_stock_threshold: settings.lowStock, updated_by: userId,
   };
   if (logoPath !== undefined) payload.logo_path = logoPath || null;
-  const { error } = await client.from("company_settings").upsert(payload, { onConflict: "singleton_key" });
-  if (error) { logSupabaseError("Falha ao salvar company_settings", error); throw error; }
+  return payload;
 }
 
 export async function uploadCompanyLogo(file: File) {

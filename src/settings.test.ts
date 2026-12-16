@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCompanyLogo } from "./supabase-data";
+import { companySettingsPayload, paymentSettingsRows, validateCompanyLogo } from "./supabase-data";
 import { validatePaymentSettings } from "./simulation";
 import type { PaymentSettings } from "./domain";
 
@@ -18,5 +18,16 @@ describe("configurações", () => {
       financing: { enabled: false, terms: [], minEntryCents: 0 },
     } as PaymentSettings;
     expect(() => validatePaymentSettings(settings)).toThrow("ao menos uma parcela");
+  });
+
+  it("monta payloads somente com colunas persistentes e em centavos", () => {
+    const settings = {
+      name: "Moreira Motos", whatsapp: "88981518594", instagram: "@moreira_motos7", address: "Rua A", hours: "8h", about: "", logo: "", lowStock: 0,
+      payment: { pix: { enabled: true }, cash: { enabled: false }, card: { enabled: true, rules: [{ installments: 12, adjustmentPercent: 10, adjustmentCents: 0 }], minEntryCents: 0 }, financing: { enabled: true, terms: [{ installments: 24, adjustmentCents: 0 }], minEntryCents: 200000, monthlyRatePercent: 1.5 } },
+    };
+    expect(companySettingsPayload(settings, "user-id")).toEqual({ name: "Moreira Motos", whatsapp: "88981518594", instagram: "@moreira_motos7", address: "Rua A", hours: "8h", about: "", low_stock_threshold: 0, updated_by: "user-id" });
+    const rows = paymentSettingsRows(settings.payment, "user-id");
+    expect(rows.find((row) => row.method === "financing")).toMatchObject({ min_entry_cents: 200000, monthly_rate_percent: 1.5, max_installments: 1 });
+    expect(rows.find((row) => row.method === "card")).toMatchObject({ max_installments: 1 });
   });
 });
