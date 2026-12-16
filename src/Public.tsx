@@ -59,7 +59,7 @@ export function PublicLayout() {
           <NavLink to="/motos">Motocicletas</NavLink>
           <NavLink to="/financiamento">Financiamento</NavLink>
           <NavLink to="/troca">Troque sua moto</NavLink>
-          <NavLink to="/sobre">A Moreira</NavLink>
+          <NavLink to="/sobre">Sobre nós</NavLink>
         </nav>
         <WhatsApp className="button compact">Fale com a gente</WhatsApp>
       </header>
