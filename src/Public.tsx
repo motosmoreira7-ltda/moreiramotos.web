@@ -17,7 +17,6 @@ import {
   ChevronLeft,
   ShieldCheck,
   RefreshCw,
-  MessageCircle,
   Calculator,
   Instagram,
   MapPin,
@@ -25,7 +24,7 @@ import {
 } from "lucide-react";
 import { useStore } from "./store";
 import { available, money, promotionalPrice, slug, whatsapp } from "./domain";
-import { Brand, WhatsApp, BikeCard, BikePhoto, Empty, instagramLabel } from "./ui";
+import { Brand, WhatsApp, WhatsAppIcon, BikeCard, BikePhoto, Empty, instagramLabel } from "./ui";
 import { SimulationPanel } from "./Simulation";
 export function selectHomeBikes<T extends { id: string; featured: boolean }>(bikes: T[], limit = 3) {
   return [...bikes.filter((bike) => bike.featured), ...bikes.filter((bike) => !bike.featured)]
@@ -78,6 +77,10 @@ export function PublicLayout() {
             <Link to="/financiamento">Financiamento</Link>
             <Link to="/troca">Avalie sua troca</Link>
             <Link to="/acesso">Área comercial</Link>
+          </div>
+          <div>
+            <h3>Formas de pagamento</h3>
+            <p>Pix</p><p>Dinheiro</p><p>Cartão de crédito</p><p>Financiamento</p>
           </div>
           <div>
             <h3>Vamos conversar</h3>
@@ -269,7 +272,6 @@ export function Home() {
           </Link>
         </div>
         <div className="contact-panel">
-          <MessageCircle size={32} />
           <h3>Vamos encontrar sua próxima moto?</h3>
           <p>Fale com a equipe e tire suas dúvidas.</p>
           <WhatsApp />
@@ -675,8 +677,8 @@ export function Trade() {
           Seus dados serão enviados ao WhatsApp. A solicitação não representa
           aceitação da troca ou fechamento de negócio.
         </p>
-        <button className="button">
-          Solicitar avaliação pelo WhatsApp <ArrowUpRight size={18} />
+        <button className="button whatsapp-action">
+          <WhatsAppIcon /> Solicitar avaliação pelo WhatsApp <ArrowUpRight size={18} />
         </button>
       </form>
     </section>

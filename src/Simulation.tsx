@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Calculator, Clipboard, MessageCircle, X } from "lucide-react";
+import { Calculator, Clipboard, X } from "lucide-react";
 import { useStore } from "./store";
-import { BikePhoto, Empty } from "./ui";
+import { BikePhoto, Empty, WhatsAppIcon } from "./ui";
 import {
   bikeSimulationPrice,
   methodLabels,
@@ -319,12 +319,12 @@ export function SimulationPanel({
                 </button>
               )}
               <a
-                className="button"
+                className="button whatsapp-action"
                 href={whatsapp(state.settings.whatsapp, target)}
                 target="_blank"
                 rel="noreferrer"
               >
-                <MessageCircle size={17} /> {internal ? "Enviar pelo WhatsApp" : "Falar com a Moreira Motos"}
+                <WhatsAppIcon size={17} /> {internal ? "Enviar pelo WhatsApp" : "Falar com a Moreira Motos"}
               </a>
             </div>
           </div>
