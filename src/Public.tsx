@@ -163,7 +163,6 @@ export function Home() {
             src="/images/showroom.webp"
             alt="Motocicleta vermelha e preta em um showroom, imagem ilustrativa"
           />
-          <span>Imagem ilustrativa gerada para o projeto</span>
         </div>
       </section>
       <form className="quick-search" onSubmit={event=>{event.preventDefault();navigate(`/motos?${new URLSearchParams({busca:search,marca:brand})}`);}}>
@@ -523,9 +522,6 @@ export function Detail() {
               ))}
             </div>
           )}
-          <p className="caption">
-            Foto do veículo a cadastrar.
-          </p>
         </div>
         <div>
           <span className="badge">
@@ -539,7 +535,6 @@ export function Detail() {
           <p>{bike.version}</p>
           <div className="detail-price">
             <strong>{money(bike.price)}</strong>
-            <span>Preço ilustrativo, sem oferta comercial.</span>
           </div>
           <WhatsApp
             message={`🏍️ Olá! Tenho interesse na motocicleta ${bike.brand} ${bike.model} (${bike.year}).`}
@@ -569,18 +564,16 @@ export function Detail() {
           </dl>
         </div>
       </div>
-      <div className="description">
-        <h2>Conheça os detalhes.</h2>
-        <p>{bike.description}</p>
-        <ul>
-          {bike.features
-            .split(";")
-            .filter(Boolean)
-            .map((f) => (
-              <li key={f}>{f.trim()}</li>
-            ))}
-        </ul>
-      </div>
+      {(() => {
+        const details = (typeof bike.features === "string" ? bike.features : "").split(";").map((item) => item.trim()).filter(Boolean);
+        const description = typeof bike.description === "string" ? bike.description.trim() : "";
+        if (!description && !details.length) return null;
+        return <div className="description">
+          <h2>Conheça os detalhes.</h2>
+          {description && <p>{description}</p>}
+          {details.length > 0 && <ul>{details.map((item) => <li key={item}>{item}</li>)}</ul>}
+        </div>;
+      })()}
       <h2>Outros caminhos para você.</h2>
       <div className="bike-grid">
         {publicBikes

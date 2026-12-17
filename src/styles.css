@@ -357,7 +357,7 @@ textarea {
   align-self: center;
 }
 .search-intro svg {
-  color: #f05c62;
+  color: var(--red);
 }
 .search-intro strong {
   font-size: 18px;
@@ -536,10 +536,10 @@ input[type="checkbox"] {
   align-items: center;
   gap: 20px;
   padding: 20px 0;
-  border-bottom: 1px solid #363636;
+  border-bottom: 0;
 }
 .ownership-options > a > svg:first-child {
-  color: #e9686d;
+  color: var(--red);
 }
 .ownership-options > a > svg:last-child {
   margin-left: auto;

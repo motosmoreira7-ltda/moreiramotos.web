@@ -679,10 +679,6 @@ export function BikeForm({
           Descrição
           <textarea {...register("description")} />
         </label>
-        <label>
-          Características, separadas por ponto e vírgula
-          <textarea {...register("features")} />
-        </label>
         <div className="form-grid">
           <label>
             Status comercial
