@@ -129,7 +129,7 @@ export function PublicLayout() {
 }
 export function Home() {
   const navigate = useNavigate();
-  const { state, publicBikes, publicStatus, refreshPublic } = useStore();
+  const { state, publicBikes, publicStatus, refreshPublic, publicPromotions, publicPromotionsStatus } = useStore();
   const [search, setSearch] = useState("");
   const [brand, setBrand] = useState("");
   const bikes = publicBikes.filter(available);
@@ -262,13 +262,17 @@ export function Home() {
             Explorar ofertas <ArrowUpRight size={20} />
           </Link>
         </div>
-        <div className="bike-grid">
-          {bikes
-            .filter((b) => promotionalPrice(b, state.promotions) < b.price)
-            .map((b) => (
-              <BikeCard key={b.id} bike={b} />
-            ))}
-        </div>
+        {publicPromotionsStatus === "loading" ? <p className="promotion-empty" role="status">Carregando ofertas…</p> : publicPromotionsStatus === "error" ? <p className="promotion-empty">Não foi possível carregar as ofertas no momento.</p> : publicPromotions.length ? (
+          <div className="bike-grid">
+            {publicPromotions.map((offer) => <article className="bike-card promotion-card" key={offer.id}>
+              <Link to={`/motos/${slug(offer)}`} className="bike-photo">
+                <img src={offer.imageVariants?.[0]?.card ?? offer.photos[0]} alt={`${offer.brand} ${offer.model}`} loading="lazy" />
+                <span className="photo-badge">Oferta</span>
+              </Link>
+              <div className="bike-content"><span className="muted">{offer.brand}</span><h3><Link to={`/motos/${slug(offer)}`}>{offer.model}</Link></h3><p className="specs">{offer.version || `${offer.year} · ${offer.condition}`}</p><div className="card-bottom"><div><del>{money(offer.regularPrice)}</del><strong>{money(offer.promotionalPrice)}</strong></div><Link className="icon-button" to={`/motos/${slug(offer)}`} aria-label={`Ver oferta da ${offer.model}`}><ArrowUpRight /></Link></div></div>
+            </article>)}
+          </div>
+        ) : <p className="promotion-empty">Novas ofertas serão apresentadas aqui.</p>}
       </section>
       <section className="about-callout">
         <div>

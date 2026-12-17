@@ -144,7 +144,7 @@ export function BikeCard({ bike }: { bike: Bike }) {
 export function Notice() {
   const { notice, notify } = useStore();
   return notice ? (
-    <div role="status" className="toast">
+    <div role="status" aria-live="polite" className="toast">
       {notice}
       <button aria-label="Fechar aviso" onClick={() => notify("")}>
         <X size={18} />

@@ -31,7 +31,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue>(null!);
 
 function friendlyError(error: unknown) {
-  if (error instanceof Error && error.message.includes("Supabase não configurado")) return error.message;
+  if (error instanceof Error && error.message.includes("Supabase não configurado")) return "Não foi possível conectar ao sistema. Tente novamente.";
   return "Não foi possível conectar ao sistema. Tente novamente.";
 }
 
@@ -135,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isSeller: profile?.role === "seller",
     canManagePaymentSettings: profile?.role === "owner" || capabilities.includes("manage_payment_settings"),
     async signIn(email, password) {
-      if (!supabase) return { ok: false, message: "Supabase não configurado." };
+      if (!supabase) return { ok: false, message: "Não foi possível conectar ao sistema." };
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) return { ok: false, message: "E-mail ou senha incorretos." };
       return { ok: true };

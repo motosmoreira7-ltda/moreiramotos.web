@@ -3,12 +3,14 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from "react-router-dom";
 import { uid, type State } from "./domain";
 import { useAuth } from "./auth";
-import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData, loadPublicSettings, type PublicCatalogQuery } from "./supabase-data";
+import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData, loadPublicPromotions, loadPublicSettings, type PublicCatalogQuery, type PublicPromotion } from "./supabase-data";
 import { isAdminRoute, isPublicRoute } from "./public-bootstrap";
 interface Context {
   state: State;
   publicBikes: State["bikes"];
   publicTotal: number;
+  publicPromotions: PublicPromotion[];
+  publicPromotionsStatus: "loading" | "loaded" | "error";
   change: (action: string, fn: (s: State) => State, notifyUser?: boolean) => void;
   reset: () => void;
   role: "owner" | "seller";
@@ -36,9 +38,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(emptyOperationalState);
   const [publicBikes, setPublicBikes] = useState<State["bikes"]>([]);
   const [publicTotal, setPublicTotal] = useState(0);
+  const [publicPromotions, setPublicPromotions] = useState<PublicPromotion[]>([]);
+  const [publicPromotionsStatus, setPublicPromotionsStatus] = useState<Context["publicPromotionsStatus"]>("loading");
   const { role: authRole } = useAuth();
   const { isAuthenticated } = useAuth();
-  const [notice, notify] = useState("");
+  const [notice, setNotice] = useState("");
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noticeToken = useRef(0);
+  const notify = useCallback((message: string) => {
+    noticeToken.current += 1;
+    const token = noticeToken.current;
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    setNotice(message);
+    if (message) noticeTimer.current = setTimeout(() => { if (token === noticeToken.current) setNotice(""); }, 3000);
+  }, []);
+  useEffect(() => () => { if (noticeTimer.current) clearTimeout(noticeTimer.current); }, []);
   const [publicStatus, setPublicStatus] = useState<Context["publicStatus"]>("not-loaded");
   const [inventoryStatus, setInventoryStatus] = useState<Context["inventoryStatus"]>("not-loaded");
   const [settingsStatus, setSettingsStatus] = useState<Context["settingsStatus"]>("not-loaded");
@@ -93,6 +107,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         maxKm: params.has("km") ? Number(params.get("km")) : undefined,
         offersOnly: params.get("ofertas") === "1", order: params.get("ordem") === "menor" ? "lowest" : params.get("ordem") === "maior" ? "highest" : params.get("ordem") === "ano" ? "year" : "recent",
       } : { limit: 3, pageSize: 3, featuredFirst: true });
+      if (pathname === "/") {
+        setPublicPromotionsStatus("loading");
+        void loadPublicPromotions(3).then((promotions) => { if (active) { setPublicPromotions(promotions); setPublicPromotionsStatus("loaded"); } }).catch(() => active && setPublicPromotionsStatus("error"));
+      }
     }
     setSettingsStatus("loading");
     void loadPublicSettings()
@@ -144,6 +162,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         state,
         publicBikes,
         publicTotal,
+        publicPromotions,
+        publicPromotionsStatus,
         change,
         reset: () => {
           setState(emptyOperationalState());

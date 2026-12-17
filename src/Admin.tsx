@@ -436,7 +436,7 @@ export function Stock() {
             let imageError = "";
             if (files.length) { try { await uploadMotorcycleImages(id, files); } catch (error) { imageError = error instanceof Error ? error.message : "Uma ou mais imagens falharam."; } }
             await refresh(); sessionStorage.removeItem("moreira-bike-draft"); setEdit(undefined);
-            notify(imageError ? `Motocicleta cadastrada, mas uma ou mais imagens não puderam ser enviadas: ${imageError}` : "Motocicleta salva no Supabase.");
+            notify(imageError ? `Motocicleta cadastrada, mas uma ou mais imagens não puderam ser enviadas: ${imageError}` : "Motocicleta salva com sucesso.");
           } catch (error) { notify(error instanceof Error ? `Não foi possível salvar: ${error.message}` : "Não foi possível salvar a motocicleta."); }
         }}
       />

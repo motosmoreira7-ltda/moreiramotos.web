@@ -36,6 +36,7 @@ export type PublicCatalogQuery = {
   featuredFirst?: boolean;
 };
 export type PublicCatalogResult = { bikes: Bike[]; total: number };
+export type PublicPromotion = Bike & { regularPrice: number; promotionalPrice: number };
 type MotorcycleRow = CatalogRow & { kilometers: number; cost_cents: number; status: string; deleted_at: string | null };
 type CompanySettingsRow = { name: string; whatsapp: string; instagram: string; address: string; hours: string; about: string; logo_path: string | null; low_stock_threshold: number };
 
@@ -234,6 +235,32 @@ export async function loadPublicData(query: PublicCatalogQuery = {}): Promise<Pu
       imageVariants: imageRows.filter((image) => image.motorcycle_id === row.id).map((image) => ({ thumbnail: image.thumbnail_url ?? image.public_url ?? image.storage_path, card: image.card_url ?? image.public_url ?? image.storage_path, product: image.product_url ?? image.public_url ?? image.storage_path })),
       created: row.created_at.slice(0, 10),
   })), total: count ?? 0 };
+}
+
+export async function loadPublicPromotions(limit = 3): Promise<PublicPromotion[]> {
+  const client = requireSupabase();
+  const { data, error } = await client.from("active_promotions_catalog")
+    .select("id, motorcycle_id, brand, model, version, model_year, manufacture_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, promotional_price_cents, featured, description, features, created_at")
+    .order("created_at", { ascending: false }).limit(limit);
+  if (error) throw error;
+  const rows = (data ?? []) as Array<Record<string, unknown>>;
+  const ids = rows.map((row) => String(row.motorcycle_id));
+  const { data: images, error: imagesError } = ids.length
+    ? await client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, card_url, is_primary, sort_order").in("motorcycle_id", ids).order("is_primary", { ascending: false }).order("sort_order")
+    : { data: [], error: null };
+  if (imagesError) throw imagesError;
+  const imageRows = (images ?? []) as Array<{ motorcycle_id: string; public_url: string | null; storage_path: string; card_url?: string | null; is_primary: boolean; sort_order: number }>;
+  return rows.map((row) => {
+    const bikeImages = imageRows.filter((image) => image.motorcycle_id === String(row.motorcycle_id));
+    return {
+      id: String(row.motorcycle_id), brand: String(row.brand ?? ""), model: String(row.model ?? ""), version: String(row.version ?? ""),
+      year: Number(row.model_year ?? 0), manufacture: Number(row.manufacture_year ?? 0), km: Number(row.kilometers ?? 0), color: String(row.color ?? ""), cc: Number(row.engine_cc ?? 0), fuel: String(row.fuel ?? ""),
+      condition: row.condition === "new" ? "Nova" : "Usada", price: Number(row.asking_price_cents ?? 0) / 100, regularPrice: Number(row.asking_price_cents ?? 0) / 100, promotionalPrice: Number(row.promotional_price_cents ?? 0) / 100,
+      cost: 0, status: "Disponível", featured: Boolean(row.featured), description: String(row.description ?? ""), features: String(row.features ?? ""),
+      photos: bikeImages.map((image) => image.card_url ?? image.public_url ?? image.storage_path), created: String(row.created_at ?? "").slice(0, 10),
+      imageVariants: bikeImages.map((image) => ({ thumbnail: image.card_url ?? image.public_url ?? image.storage_path, card: image.card_url ?? image.public_url ?? image.storage_path, product: image.card_url ?? image.public_url ?? image.storage_path })),
+    };
+  });
 }
 
 export async function loadCompanySettings(): Promise<Partial<Settings>> {

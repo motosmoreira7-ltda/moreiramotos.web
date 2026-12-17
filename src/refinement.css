@@ -51,6 +51,9 @@ input[type=checkbox] { accent-color: var(--brand-action); }
 .whatsapp-action.whatsapp-home-action::before,
 .whatsapp-action.whatsapp-home-action::after { content: none; }
 .catalog-pagination { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 32px; }
+.promotion-empty { margin: 0; padding: 18px 0 4px; color: var(--secondary); }
+.promotion-card .bike-content strong { display: block; color: var(--brand-action); }
+.promotion-card .bike-content del { display: block; color: var(--secondary); font-size: 13px; }
 .pagination-button { display: inline-grid; place-items: center; min-width: 38px; min-height: 38px; padding: 0 9px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--control); color: var(--foreground); font: inherit; cursor: pointer; }
 .pagination-button:hover:not(:disabled), .pagination-button[aria-current="page"] { border-color: var(--brand-action); background: var(--brand-action); color: #fff; }
 .pagination-button:disabled { cursor: not-allowed; opacity: .45; }

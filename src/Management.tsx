@@ -837,7 +837,7 @@ function PaymentSettingsPanel() {
       </div>
       <div className="actions payment-settings-actions">
         <button className="button" type="button" onClick={() => void save()} disabled={loading || saving || !canManagePaymentSettings}>{saving ? "Salvando…" : "Salvar condições"}</button>
-        <span className="caption">{canManagePaymentSettings ? "Acesso autorizado pelas permissões do Supabase." : "Somente gestores ou usuários com a capability autorizada podem alterar."}</span>
+        <span className="caption">{canManagePaymentSettings ? "Acesso autorizado para esta operação." : "Somente gestores ou usuários autorizados podem alterar."}</span>
       </div>
     </section>
   );
