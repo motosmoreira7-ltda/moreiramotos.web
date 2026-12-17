@@ -339,11 +339,9 @@ export function SimulationPanel({
 
 export function InternalSimulator() {
   const { state, role, paymentSettingsStatus, refreshPaymentSettings } = useStore();
-  const [bikeId, setBikeId] = useState(
-    state.bikes.find((bike) => bike.status === "Disponível")?.id ?? "",
-  );
+  const [bikeId, setBikeId] = useState("");
   const availableBikes = state.bikes.filter((item) => item.status === "Disponível");
-  const selectedBikeId = bikeId || availableBikes[0]?.id || "";
+  const selectedBikeId = bikeId;
   const bike = state.bikes.find((item) => item.id === selectedBikeId);
   const paymentViewState = paymentSettingsViewState(paymentSettingsStatus);
   const simulations = state.simulations.filter(

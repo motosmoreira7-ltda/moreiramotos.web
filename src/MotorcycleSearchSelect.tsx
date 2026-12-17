@@ -10,6 +10,7 @@ export function MotorcycleSearchSelect({ items, selectedId, onChange, name, plac
   items: Bike[]; selectedId: string; onChange: (id: string) => void; name?: string; placeholder?: string; required?: boolean;
 }) {
   const [query, setQuery] = useState("");
+  const [showSelectedLabel, setShowSelectedLabel] = useState(() => Boolean(selectedId));
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -22,7 +23,7 @@ export function MotorcycleSearchSelect({ items, selectedId, onChange, name, plac
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
-  function select(bike: Bike) { onChange(bike.id); setQuery(""); setOpen(false); setActiveIndex(0); }
+  function select(bike: Bike) { onChange(bike.id); setQuery(""); setShowSelectedLabel(true); setOpen(false); setActiveIndex(0); }
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Escape") { setOpen(false); return; }
     if (event.key === "ArrowDown") { event.preventDefault(); setOpen(true); setActiveIndex((index) => Math.min(index + 1, Math.max(filtered.length - 1, 0))); return; }
@@ -32,7 +33,7 @@ export function MotorcycleSearchSelect({ items, selectedId, onChange, name, plac
   return <div className="motorcycle-search" ref={rootRef}>
     {name && <input type="hidden" name={name} value={selectedId} />}
     <div className="motorcycle-search-control">
-      <input id={inputId} role="combobox" aria-required={required} aria-autocomplete="list" aria-controls={listId} aria-expanded={open} aria-activedescendant={open && filtered[activeIndex] ? `${listId}-${filtered[activeIndex].id}` : undefined} value={query || (selected ? bikeLabel(selected) : "")} placeholder={selected && !query ? bikeLabel(selected) : placeholder} onChange={(event) => { setQuery(event.target.value); setOpen(true); setActiveIndex(0); }} onFocus={() => setOpen(true)} onKeyDown={onKeyDown} autoComplete="off" />
+      <input id={inputId} role="combobox" aria-required={required} aria-autocomplete="list" aria-controls={listId} aria-expanded={open} aria-activedescendant={open && filtered[activeIndex] ? `${listId}-${filtered[activeIndex].id}` : undefined} value={showSelectedLabel && selected ? bikeLabel(selected) : query} placeholder={placeholder} onChange={(event) => { setShowSelectedLabel(false); setQuery(event.target.value); setOpen(true); setActiveIndex(0); }} onFocus={() => setOpen(true)} onKeyDown={onKeyDown} autoComplete="off" />
       <ChevronDown size={17} aria-hidden="true" />
     </div>
     {open && <div className="motorcycle-search-results" id={listId} role="listbox" aria-label="Motocicletas">
