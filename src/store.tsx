@@ -18,6 +18,8 @@ interface Context {
   publicStatus: "not-loaded" | "loading" | "loaded" | "error";
   inventoryStatus: "not-loaded" | "loading" | "loaded" | "error";
   settingsStatus: "not-loaded" | "loading" | "loaded" | "error";
+  paymentSettingsStatus: "not-loaded" | "loading" | "loaded" | "error";
+  refreshPaymentSettings: () => Promise<void>;
   refreshPublic: (query?: PublicCatalogQuery) => Promise<void>;
 }
 const Store = createContext<Context>(null!);
@@ -54,14 +56,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [publicStatus, setPublicStatus] = useState<Context["publicStatus"]>("not-loaded");
   const [inventoryStatus, setInventoryStatus] = useState<Context["inventoryStatus"]>("not-loaded");
   const [settingsStatus, setSettingsStatus] = useState<Context["settingsStatus"]>("not-loaded");
+  const [paymentSettingsStatus, setPaymentSettingsStatus] = useState<Context["paymentSettingsStatus"]>("not-loaded");
   const publicRequest = useRef(0);
   const adminRequest = useRef(0);
   const publicSettingsRequest = useRef(0);
   const adminSettingsRequest = useRef(0);
+  const paymentSettingsRequest = useRef(0);
   const { pathname, search } = useLocation();
   const publicRoute = isPublicRoute(pathname);
   const publicSettingsRoute = publicRoute || pathname === "/acesso";
   const adminRoute = isAdminRoute(pathname);
+  const refreshPaymentSettings = useCallback(async () => {
+    const requestId = ++paymentSettingsRequest.current;
+    setPaymentSettingsStatus((current) => current === "loaded" ? current : "loading");
+    try {
+      const payment = await loadPaymentSettings();
+      if (requestId !== paymentSettingsRequest.current) return;
+      setState((current) => ({ ...current, settings: { ...current.settings, payment } }));
+      setPaymentSettingsStatus("loaded");
+    } catch (error) {
+      if (requestId !== paymentSettingsRequest.current) return;
+      setPaymentSettingsStatus("error");
+      if (import.meta.env.DEV) console.error("Falha ao carregar condições de pagamento", error);
+    }
+  }, []);
   const refreshPublic = useCallback(async (query: PublicCatalogQuery = {}) => {
     const requestId = ++publicRequest.current;
     setPublicStatus("loading");
@@ -117,9 +135,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setSettingsStatus("loaded");
       })
       .catch(() => active && settingsRequestId === publicSettingsRequest.current && setSettingsStatus("error"));
-    if (isAuthenticated && publicRoute) void loadPaymentSettings().then((payment) => active && setState((current) => ({ ...current, settings: { ...current.settings, payment } }))).catch(() => undefined);
     return () => { active = false; };
-  }, [isAuthenticated, pathname, publicRoute, publicSettingsRoute, refreshPublic, search]);
+  }, [adminRoute, isAuthenticated, pathname, publicRoute, publicSettingsRoute, refreshPaymentSettings, refreshPublic, search]);
+  useEffect(() => {
+    if (isAuthenticated && (publicRoute || adminRoute)) void refreshPaymentSettings();
+  }, [adminRoute, isAuthenticated, publicRoute, refreshPaymentSettings]);
   useEffect(() => {
     if (isAuthenticated && adminRoute) void refreshAdminInventory();
   }, [adminRoute, isAuthenticated, refreshAdminInventory]);
@@ -171,6 +191,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         publicStatus,
         inventoryStatus,
         settingsStatus,
+        paymentSettingsStatus,
+        refreshPaymentSettings,
         refreshPublic,
       }}
     >

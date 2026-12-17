@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Calculator, Clipboard, X } from "lucide-react";
 import { useStore } from "./store";
+import { paymentSettingsViewState } from "./payment-state";
 import { BikePhoto, Empty, WhatsAppIcon } from "./ui";
 import {
   methodLabels,
@@ -336,11 +337,12 @@ export function SimulationPanel({
 }
 
 export function InternalSimulator() {
-  const { state, role } = useStore();
+  const { state, role, paymentSettingsStatus, refreshPaymentSettings } = useStore();
   const [bikeId, setBikeId] = useState(
     state.bikes.find((bike) => bike.status === "Disponível")?.id ?? "",
   );
   const bike = state.bikes.find((item) => item.id === bikeId);
+  const paymentViewState = paymentSettingsViewState(paymentSettingsStatus);
   const simulations = state.simulations.filter(
     (simulation) => role === "owner" || simulation.role === role,
   );
@@ -369,7 +371,16 @@ export function InternalSimulator() {
         </label>
       </div>
       {bike ? (
-        <SimulationPanel bike={bike} internal />
+        paymentViewState === "loading" ? (
+          <div className="panel" role="status">Carregando condições comerciais…</div>
+        ) : paymentViewState === "error" ? (
+          <div className="panel simulation-error" role="alert">
+            <p>Não foi possível carregar as condições comerciais.</p>
+            <button className="button outline" type="button" onClick={() => void refreshPaymentSettings()}>Tentar novamente</button>
+          </div>
+        ) : (
+          <SimulationPanel bike={bike} internal />
+        )
       ) : (
         <Empty title="Nenhuma motocicleta disponível">
           Cadastre uma unidade disponível para iniciar uma simulação.

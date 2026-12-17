@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 
@@ -67,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [capabilities, setCapabilities] = useState<AppCapability[]>([]);
   const [loading, setLoading] = useState(Boolean(supabase));
   const [error, setError] = useState("");
+  const userIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -78,18 +79,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (sessionError) setError("Não foi possível recuperar sua sessão.");
       setSession(data.session);
       setUser(data.session?.user ?? null);
+      userIdRef.current = data.session?.user.id ?? null;
       if (!data.session) setLoading(false);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
+      const nextUserId = nextSession?.user.id ?? null;
+      const identityChanged = userIdRef.current !== nextUserId;
+      userIdRef.current = nextUserId;
       setSession(nextSession);
-      setUser(nextSession?.user ?? null);
+      if (identityChanged || event === "INITIAL_SESSION") setUser(nextSession?.user ?? null);
       if (!nextSession) {
         setProfile(null);
         setCapabilities([]);
         setError("");
         setLoading(false);
-      } else if (event !== "INITIAL_SESSION") {
+      } else if (identityChanged && event !== "INITIAL_SESSION") {
         setLoading(true);
       }
     });
@@ -101,13 +106,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    if (!user) {
+    const userId = user?.id;
+    if (!userId) {
       return;
     }
-    void loadProfile(user.id)
+    void loadProfile(userId)
       .then(async (nextProfile) => {
         if (!nextProfile.active) throw new Error("PROFILE_INACTIVE");
-        const nextCapabilities = await loadCapabilities(user.id, nextProfile.role);
+        const nextCapabilities = await loadCapabilities(userId, nextProfile.role);
         if (!mounted) return;
         setProfile(nextProfile);
         setCapabilities(nextCapabilities);
@@ -126,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .finally(() => mounted && setLoading(false));
     return () => { mounted = false; };
-  }, [user]);
+  }, [user?.id]);
 
   const value = useMemo<AuthContextValue>(() => ({
     session, user, profile, role: profile?.role ?? null, capabilities, loading, error,
