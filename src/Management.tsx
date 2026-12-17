@@ -172,36 +172,49 @@ export function Reports() {
       <div className="panel">
         <h2>Vendas no período</h2>
         {sales.length ? (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>Unidade</th>
-                  <th>Vendedor</th>
-                  <th>Origem</th>
-                  <th>Pagamento</th>
-                  <th>Valor</th>
-                  <th>Situação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sales.map((s) => (
-                  <tr key={s.id}>
-                    <td>{day(s.date)}</td>
-                    <td>{state.bikes.find((b) => b.id === s.bikeId)?.model}</td>
-                    <td>{s.seller}</td>
-                    <td>{s.source}</td>
-                    <td>{s.method}</td>
-                    <td>{money(s.amount)}</td>
-                    <td>
-                      {s.status} / {s.confirmed ? "Confirmado" : "Pendente"}
-                    </td>
+          <>
+            <div className="table-wrap report-sales-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Unidade</th>
+                    <th>Vendedor</th>
+                    <th>Origem</th>
+                    <th>Pagamento</th>
+                    <th>Valor</th>
+                    <th>Situação</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {sales.map((s) => (
+                    <tr key={s.id}>
+                      <td>{day(s.date)}</td>
+                      <td>{state.bikes.find((b) => b.id === s.bikeId)?.model}</td>
+                      <td>{s.seller}</td>
+                      <td>{s.source}</td>
+                      <td>{s.method}</td>
+                      <td>{money(s.amount)}</td>
+                      <td>{s.status} / {s.confirmed ? "Confirmado" : "Pendente"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="report-sales-mobile">
+              {sales.map((s) => (
+                <article className="report-sale-card" key={s.id}>
+                  <div><span>Data</span><strong>{day(s.date)}</strong></div>
+                  <div><span>Unidade</span><strong>{state.bikes.find((b) => b.id === s.bikeId)?.model || "—"}</strong></div>
+                  <div><span>Vendedor</span><strong>{s.seller || "—"}</strong></div>
+                  <div><span>Origem</span><strong>{s.source}</strong></div>
+                  <div><span>Pagamento</span><strong>{s.method}</strong></div>
+                  <div><span>Valor</span><strong>{money(s.amount)}</strong></div>
+                  <div><span>Situação</span><strong>{s.status} / {s.confirmed ? "Confirmado" : "Pendente"}</strong></div>
+                </article>
+              ))}
+            </div>
+          </>
         ) : (
           <Empty title="Nenhuma venda neste período">
             Os relatórios serão preenchidos conforme você registrar operações na

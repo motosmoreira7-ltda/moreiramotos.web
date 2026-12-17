@@ -159,6 +159,13 @@ tbody tr:hover { background: #202020; }
 .payment-test-area .simulation-head { padding: 20px; background: #222; border: 1px solid var(--border); border-radius: var(--radius-panel); }
 .payment-settings-actions { padding-top: var(--space-lg); border-top: 1px solid var(--border); gap: var(--space-lg); }
 .detail-paths { margin-top: clamp(32px, 5vw, 48px); }
+.report-sales-mobile { display: none; }
+.report-sale-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-control); background: #191919; }
+.report-sale-card + .report-sale-card { margin-top: 12px; }
+.report-sale-card div { display: flex; justify-content: space-between; gap: 16px; min-width: 0; }
+.report-sale-card span { color: var(--secondary); flex: 0 0 auto; }
+.report-sale-card strong { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.dashboard-grid > .panel { min-width: 0; }
 .motorcycle-search { position: relative; width: 100%; }
 .motorcycle-search-control { position: relative; }
 .motorcycle-search-control > input { padding-right: 42px; }
@@ -185,6 +192,15 @@ tbody tr:hover { background: #202020; }
   .result-row { flex-wrap: wrap; gap: 8px; }
   .simulation-head { padding-right: 36px; }
   .floating-whatsapp { right: 16px; bottom: 16px; }
+  .detail-photo { height: auto; aspect-ratio: 4 / 3; }
+  .detail-photo > img { object-fit: contain; object-position: center; }
+  .report-sales-table { display: none; }
+  .report-sales-mobile { display: block; }
+}
+@media (max-width: 600px) {
+  .metrics { grid-template-columns: 1fr; }
+  .metric { min-width: 0; }
+  .metric strong { font-size: clamp(28px, 9vw, 38px); overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   button:active:not(:disabled), .button:active { transform: none; }
