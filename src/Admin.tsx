@@ -41,7 +41,6 @@ import {
   metrics,
   uid,
   today,
-  reverseSale,
   type Bike as BikeType,
   type Sale,
   type Status,
@@ -869,6 +868,7 @@ export function Sales() {
   const [salesProfiles, setSalesProfiles] = useState<Array<{ id: string; name: string; email: string; role: "owner" | "seller"; active: boolean }>>([]);
   const [profilesLoading, setProfilesLoading] = useState(true);
   const [profilesError, setProfilesError] = useState("");
+  const [reversing, setReversing] = useState(false);
   useEffect(() => {
     let active = true;
     void loadSalesProfiles().then((profiles) => {
@@ -1065,15 +1065,20 @@ export function Sales() {
           className="panel"
           onSubmit={async (e) => {
             e.preventDefault();
+            if (reversing) return;
             try {
               const saleToReverse = state.sales.find((sale) => sale.id === cancel);
               if (!saleToReverse) throw new Error("Venda não encontrada.");
-              await reversePersistedSale(saleToReverse.id, saleToReverse.bikeId, reason);
-              change("Venda revertida", (s) => reverseSale(s, cancel, reason));
+              setReversing(true);
+              await reversePersistedSale(saleToReverse.id, reason);
+              await refreshAdminInventory();
               setCancel(null);
               setReason("");
+              notify("Venda revertida com sucesso.");
             } catch (e) {
               notify((e as Error).message);
+            } finally {
+              setReversing(false);
             }
           }}
         >
@@ -1093,10 +1098,13 @@ export function Sales() {
             />
           </label>
           <div className="actions">
-            <button className="button">Confirmar reversão</button>
+            <button className="button" disabled={reversing || reason.trim().length < 1}>
+              {reversing ? "Revertendo..." : "Confirmar reversão"}
+            </button>
             <button
               type="button"
               className="button outline"
+              disabled={reversing}
               onClick={() => setCancel(null)}
             >
               Manter venda

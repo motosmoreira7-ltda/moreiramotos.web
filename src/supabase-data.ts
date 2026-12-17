@@ -152,12 +152,19 @@ export async function confirmPersistedSale(saleId: string) {
   if (error) throw error;
 }
 
-export async function reversePersistedSale(saleId: string, motorcycleId: string, reason: string) {
-  const client = requireSupabase();
-  const { error: saleError } = await client.from("sales").update({ status: "cancelled", cancellation_reason: reason }).eq("id", saleId);
-  if (saleError) throw saleError;
-  const { error: bikeError } = await client.from("motorcycles").update({ status: "available" }).eq("id", motorcycleId);
-  if (bikeError) throw bikeError;
+export function normalizeReversalReason(reason: string) {
+  const normalized = reason.trim();
+  if (!normalized) throw new Error("Informe o motivo da reversão.");
+  return normalized;
+}
+
+export async function reversePersistedSale(saleId: string, reason: string) {
+  const reversalReason = normalizeReversalReason(reason);
+  const { error } = await requireSupabase().rpc("reverse_sale", {
+    target_sale_id: saleId,
+    reversal_reason: reversalReason,
+  });
+  if (error) throw error;
 }
 
 export function motorcyclePayload(bike: Bike) {
