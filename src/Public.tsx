@@ -574,15 +574,17 @@ export function Detail() {
           {details.length > 0 && <ul>{details.map((item) => <li key={item}>{item}</li>)}</ul>}
         </div>;
       })()}
-      <h2>Outros caminhos para você.</h2>
-      <div className="bike-grid">
-        {publicBikes
-          .filter((x) => available(x) && x.id !== bike.id)
-          .slice(0, 3)
-          .map((b) => (
-            <BikeCard key={b.id} bike={b} />
-          ))}
-      </div>
+      <section className="detail-paths">
+        <h2>Outros caminhos para você.</h2>
+        <div className="bike-grid">
+          {publicBikes
+            .filter((x) => available(x) && x.id !== bike.id)
+            .slice(0, 3)
+            .map((b) => (
+              <BikeCard key={b.id} bike={b} />
+            ))}
+        </div>
+      </section>
       {simulationOpen && <SimulationPanel bike={bike} onClose={() => setSimulationOpen(false)} />}
     </section>
   );
