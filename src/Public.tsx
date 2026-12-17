@@ -275,6 +275,24 @@ export function Home() {
           </div>
         ) : <p className="promotion-empty">Novas ofertas serão apresentadas aqui.</p>}
       </section>
+      {publicPromotionsStatus !== "error" && (publicPromotionsStatus === "loading" || publicPromotions.length > 0) && <section className="section">
+        <div className="section-heading">
+          <div>
+            <h2>Promoções em destaque.</h2>
+            <p>Condições especiais por tempo limitado.</p>
+          </div>
+          <Link to="/motos?promocoes=1" className="text-link">Ver promoções <ArrowUpRight size={20} /></Link>
+        </div>
+        {publicPromotionsStatus === "loading" ? <p className="promotion-empty" role="status">Carregando promoções…</p> : <div className="bike-grid">
+          {publicPromotions.slice(0, 3).map((promotion) => <article className="bike-card promotion-card" key={promotion.promotionId}>
+            <Link to={`/motos/${slug(promotion)}`} className="bike-photo">
+              <img src={promotion.imageVariants?.[0]?.card ?? promotion.photos[0]} alt={`${promotion.brand} ${promotion.model}`} loading="lazy" />
+              <span className="photo-badge">Promoção</span>
+            </Link>
+            <div className="bike-content"><span className="muted">{promotion.brand}</span><h3><Link to={`/motos/${slug(promotion)}`}>{promotion.model}</Link></h3><p className="specs">{promotion.version || `${promotion.year} · ${promotion.condition}`}</p><div className="card-bottom"><div><del>{money(promotion.regularPrice)}</del><strong>{money(promotion.promotionalPrice)}</strong></div><Link className="icon-button" to={`/motos/${slug(promotion)}`} aria-label={`Ver promoção da ${promotion.model}`}><ArrowUpRight /></Link></div></div>
+          </article>)}
+        </div>}
+      </section>}
       <section className="about-callout">
         <div>
           <h2>
@@ -316,7 +334,7 @@ export function Catalog() {
     page, pageSize: 12, search: get("busca") || undefined, brand: get("marca") || undefined,
     condition: get("condicao") || undefined, minPrice: get("min") ? Number(get("min")) : undefined,
     maxPrice: get("max") ? Number(get("max")) : undefined, minYear: get("ano") ? Number(get("ano")) : undefined,
-    maxKm: get("km") ? Number(get("km")) : undefined, offersOnly: get("ofertas") === "1",
+    maxKm: get("km") ? Number(get("km")) : undefined, offersOnly: get("ofertas") === "1", promotionsOnly: get("promocoes") === "1",
     order: get("ordem") === "menor" ? "lowest" as const : get("ordem") === "maior" ? "highest" as const : get("ordem") === "ano" ? "year" as const : "recent" as const,
   };
   const pages = Array.from({ length: pageCount }, (_, index) => index + 1)
@@ -418,6 +436,10 @@ export function Catalog() {
               onChange={(e) => update("ofertas", e.target.checked ? "1" : "")}
             />{" "}
             Somente ofertas
+          </label>
+          <label className="checkbox">
+            <input type="checkbox" checked={!!get("promocoes")} onChange={(e) => update("promocoes", e.target.checked ? "1" : "")} />{" "}
+            Somente promoções
           </label>
           <button className="button outline" onClick={() => setParams({})}>
             Limpar filtros

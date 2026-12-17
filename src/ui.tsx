@@ -106,13 +106,13 @@ export function BikeCard({ bike }: { bike: Bike }) {
     observer.observe(card);
     return () => observer.disconnect();
   }, []);
-  const price = promotionalPrice(bike, state.promotions);
+  const price = bike.promotionalPrice ?? promotionalPrice(bike, state.promotions);
   return (
     <article ref={cardRef} className="bike-card">
       <Link to={`/motos/${slug(bike)}`} className="bike-photo">
         <BikePhoto bike={bike} variant="card" />
         <span className="photo-badge">
-          {price < bike.price ? "Oferta" : bike.condition}
+          {bike.promotionalPrice !== undefined ? "Promoção" : price < bike.price ? "Oferta" : bike.condition}
         </span>
       </Link>
       <div className="bike-content">

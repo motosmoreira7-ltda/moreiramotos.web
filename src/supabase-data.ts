@@ -34,6 +34,7 @@ export type PublicCatalogQuery = {
   limit?: number;
   featuredFirst?: boolean;
   offersOnly?: boolean;
+  promotionsOnly?: boolean;
 };
 export type PublicCatalogResult = { bikes: Bike[]; total: number };
 export type PublicPromotion = Bike & { promotionId: string; regularPrice: number; promotionalPrice: number };
@@ -258,10 +259,18 @@ export async function loadPublicData(query: PublicCatalogQuery = {}): Promise<Pu
   const client = requireSupabase();
   const pageSize = Math.min(Math.max(query.pageSize ?? query.limit ?? 12, 1), 12);
   const page = Math.max(query.page ?? 1, 1);
+  let promotionalIds: string[] | undefined;
+  if (query.promotionsOnly) {
+    const { data, error } = await client.from("active_promotions_catalog").select("motorcycle_id");
+    if (error) throw error;
+    promotionalIds = [...new Set((data ?? []).map((row) => String((row as { motorcycle_id: string }).motorcycle_id)))];
+    if (!promotionalIds.length) return { bikes: [], total: 0 };
+  }
   let request = client.from("motorcycle_catalog")
     .select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, status, featured, is_offer, description, features, created_at", { count: "exact" })
     .eq("status", "available");
   if (query.offersOnly) request = request.eq("is_offer", true);
+  if (promotionalIds) request = request.in("id", promotionalIds);
   if (query.search) request = request.or(`brand.ilike.%${query.search}%,model.ilike.%${query.search}%`);
   if (query.brand) request = request.eq("brand", query.brand);
   if (query.condition) request = request.eq("condition", query.condition === "Nova" ? "new" : "used");
@@ -275,6 +284,11 @@ export async function loadPublicData(query: PublicCatalogQuery = {}): Promise<Pu
   const { data: catalog, count, error: catalogError } = await request.range((page - 1) * pageSize, page * pageSize - 1);
   if (catalogError) { logSupabaseError("Falha ao carregar catálogo público", { code: catalogError.code, message: catalogError.message, details: catalogError.details, hint: catalogError.hint }); throw catalogError; }
   const ids = ((catalog ?? []) as CatalogRow[]).map((row) => row.id);
+  const { data: promotionRows, error: promotionError } = ids.length
+    ? await client.from("active_promotions_catalog").select("promotion_id, motorcycle_id, promotional_price_cents").in("motorcycle_id", ids)
+    : { data: [], error: null };
+  if (promotionError) throw promotionError;
+  const promotionByBike = new Map((promotionRows ?? []).map((row) => [String((row as { motorcycle_id: string }).motorcycle_id), row as { promotion_id: string; promotional_price_cents: number }]));
   const { data: images, error: imagesError } = ids.length
     ? await client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, thumbnail_url, card_url, product_url, sort_order").in("motorcycle_id", ids).order("sort_order")
     : { data: [], error: null };
@@ -287,6 +301,8 @@ export async function loadPublicData(query: PublicCatalogQuery = {}): Promise<Pu
       color: row.color, cc: row.engine_cc, fuel: row.fuel,
       condition: row.condition === "new" ? "Nova" : "Usada",
       price: Number(row.asking_price_cents) / 100, cost: 0,
+      promotionalPrice: promotionByBike.get(row.id) ? Number(promotionByBike.get(row.id)!.promotional_price_cents) / 100 : undefined,
+      promotionId: promotionByBike.get(row.id)?.promotion_id,
       status: statusMap[row.status] ?? "Indisponível", featured: row.featured, isOffer: row.is_offer,
       description: row.description, features: row.features,
       photos: imageRows.filter((image) => image.motorcycle_id === row.id).map((image) => image.card_url ?? image.public_url ?? image.storage_path),

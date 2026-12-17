@@ -23,6 +23,8 @@ export interface Bike {
   status: Status;
   featured: boolean;
   isOffer: boolean;
+  promotionalPrice?: number;
+  promotionId?: string;
   description: string;
   features: string;
   photos: string[];

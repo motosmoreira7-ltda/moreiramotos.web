@@ -107,7 +107,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         maxPrice: params.has("max") ? Number(params.get("max")) : undefined,
         minYear: params.has("ano") ? Number(params.get("ano")) : undefined,
         maxKm: params.has("km") ? Number(params.get("km")) : undefined,
-        offersOnly: params.get("ofertas") === "1", order: params.get("ordem") === "menor" ? "lowest" : params.get("ordem") === "maior" ? "highest" : params.get("ordem") === "ano" ? "year" : "recent",
+        offersOnly: params.get("ofertas") === "1", promotionsOnly: params.get("promocoes") === "1", order: params.get("ordem") === "menor" ? "lowest" : params.get("ordem") === "maior" ? "highest" : params.get("ordem") === "ano" ? "year" : "recent",
       } : { limit: 3, pageSize: 3, featuredFirst: true });
       if (pathname === "/") void loadPublicData({ limit: 3, pageSize: 3, offersOnly: true })
         .then((result) => active && setPublicOfferBikes(result.bikes))
