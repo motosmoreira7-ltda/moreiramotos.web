@@ -37,11 +37,11 @@ export type PublicCatalogQuery = {
 };
 export type PublicCatalogResult = { bikes: Bike[]; total: number };
 export type PublicPromotion = Bike & { promotionId: string; regularPrice: number; promotionalPrice: number };
-export const PUBLIC_PROMOTIONS_SELECT = "promotion_id, motorcycle_id, brand, model, version, model_year, manufacture_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, promotional_price_cents, featured, description, features, created_at";
+export const PUBLIC_PROMOTIONS_SELECT = "promotion_id, motorcycle_id, promotional_price_cents, starts_on, ends_on, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, featured, description";
 type ActivePromotionRow = {
   promotion_id: string; motorcycle_id: string; brand: string; model: string; version: string;
-  model_year: number; manufacture_year: number; kilometers: number; color: string; engine_cc: number; fuel: string; condition: "new" | "used";
-  asking_price_cents: number; promotional_price_cents: number; featured: boolean; description: string; features: string; created_at: string;
+  promotional_price_cents: number; starts_on: string; ends_on: string; model_year: number; manufacture_year: number; kilometers: number; color: string; engine_cc: number; fuel: string; condition: "new" | "used";
+  asking_price_cents: number; featured: boolean; description: string;
 };
 type MotorcycleRow = CatalogRow & { kilometers: number; cost_cents: number; status: string; deleted_at: string | null };
 type CompanySettingsRow = { name: string; whatsapp: string; instagram: string; address: string; hours: string; about: string; logo_path: string | null; low_stock_threshold: number };
@@ -262,8 +262,8 @@ export async function loadPublicPromotions(limit = 3): Promise<PublicPromotion[]
       id: row.motorcycle_id, promotionId: row.promotion_id, brand: row.brand, model: row.model, version: row.version,
       year: row.model_year, manufacture: row.manufacture_year, km: row.kilometers, color: row.color, cc: row.engine_cc, fuel: row.fuel,
       condition: row.condition === "new" ? "Nova" : "Usada", price: row.asking_price_cents / 100, regularPrice: row.asking_price_cents / 100, promotionalPrice: row.promotional_price_cents / 100,
-      cost: 0, status: "Disponível", featured: row.featured, description: row.description, features: row.features,
-      photos: bikeImages.map((image) => image.card_url ?? image.public_url ?? image.storage_path), created: String(row.created_at ?? "").slice(0, 10),
+      cost: 0, status: "Disponível", featured: row.featured, description: row.description, features: "",
+      photos: bikeImages.map((image) => image.card_url ?? image.public_url ?? image.storage_path), created: row.starts_on,
       imageVariants: bikeImages.map((image) => ({ thumbnail: image.card_url ?? image.public_url ?? image.storage_path, card: image.card_url ?? image.public_url ?? image.storage_path, product: image.card_url ?? image.public_url ?? image.storage_path })),
     };
   });
