@@ -100,6 +100,8 @@ export async function loadInventory(): Promise<Bike[]> {
 }
 
 const paymentMethodToDb: Record<string, "pix" | "cash" | "card" | "financing"> = { Pix: "pix", Dinheiro: "cash", "Cartão de crédito": "card", Financiamento: "financing", "Pagamento misto": "pix" };
+export const salesSourceToDb: Record<string, "site" | "counter"> = { Site: "site", Balcão: "counter" };
+export const salesSourceFromDb: Record<string, "Site" | "Balcão"> = { site: "Site", counter: "Balcão" };
 const saleStatusFromDb: Record<string, Sale["status"]> = { completed: "Concluída", cancelled: "Cancelada" };
 
 export async function loadSales(): Promise<Sale[]> {
@@ -108,7 +110,7 @@ export async function loadSales(): Promise<Sale[]> {
   return (data ?? []).map((row) => {
     const customer = Array.isArray(row.customers) ? row.customers[0] : row.customers;
     const seller = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-    return { id: row.id, bikeId: row.motorcycle_id ?? "", customer: customer?.full_name ?? "", seller: seller?.display_name ?? "", sellerId: row.seller_id ?? undefined, customerId: row.customer_id ?? undefined, source: row.source, method: row.payment_method, amount: Number(row.amount_cents) / 100, confirmed: Boolean(row.confirmed), status: saleStatusFromDb[row.status] ?? "Concluída", date: String(row.sale_date).slice(0, 10), tradeValue: 0, reason: row.cancellation_reason ?? undefined };
+    return { id: row.id, bikeId: row.motorcycle_id ?? "", customer: customer?.full_name ?? "", seller: seller?.display_name ?? "", sellerId: row.seller_id ?? undefined, customerId: row.customer_id ?? undefined, source: salesSourceFromDb[row.source] ?? row.source, method: row.payment_method, amount: Number(row.amount_cents) / 100, confirmed: Boolean(row.confirmed), status: saleStatusFromDb[row.status] ?? "Concluída", date: String(row.sale_date).slice(0, 10), tradeValue: 0, reason: row.cancellation_reason ?? undefined };
   });
 }
 
@@ -121,7 +123,9 @@ export async function persistSale(sale: Sale, userId: string, trade?: Bike) {
   const customerResult = await client.from("customers").insert({ full_name: sale.customer, created_by: userId }).select("id").single();
   if (customerResult.error) throw customerResult.error;
   const customerId = String(customerResult.data.id);
-  const saleResult = await client.from("sales").insert({ id: sale.id, motorcycle_id: sale.bikeId, customer_id: customerId, seller_id: sale.sellerId ?? userId, source: sale.source, payment_method: paymentMethodToDb[sale.method] ?? "pix", amount_cents: Math.round(sale.amount * 100), confirmed: sale.confirmed, status: sale.status === "Cancelada" ? "cancelled" : "completed", sale_date: sale.date, created_by: userId }).select("id").single();
+  const source = salesSourceToDb[sale.source];
+  if (!source) throw new Error(`Origem de venda não suportada: ${sale.source}`);
+  const saleResult = await client.from("sales").insert({ id: sale.id, motorcycle_id: sale.bikeId, customer_id: customerId, seller_id: sale.sellerId ?? userId, source, payment_method: paymentMethodToDb[sale.method] ?? "pix", amount_cents: Math.round(sale.amount * 100), confirmed: sale.confirmed, status: sale.status === "Cancelada" ? "cancelled" : "completed", sale_date: sale.date, created_by: userId }).select("id").single();
   if (saleResult.error) throw saleResult.error;
   const { error: bikeError } = await client.from("motorcycles").update({ status: "sold" }).eq("id", sale.bikeId);
   if (bikeError) throw bikeError;
