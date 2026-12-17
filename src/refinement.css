@@ -212,7 +212,7 @@ tbody tr:hover { background: #202020; }
 .simulation-bike-photo > img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
 }
 .payment-test-area .simulation-head { grid-template-columns: 140px 1fr; }
