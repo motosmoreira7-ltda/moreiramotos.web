@@ -8,6 +8,7 @@ import { isAdminRoute, isPublicRoute } from "./public-bootstrap";
 interface Context {
   state: State;
   publicBikes: State["bikes"];
+  publicOfferBikes: State["bikes"];
   publicTotal: number;
   publicPromotions: PublicPromotion[];
   publicPromotionsStatus: "loading" | "loaded" | "error";
@@ -37,6 +38,7 @@ function emptyOperationalState(): State {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(emptyOperationalState);
   const [publicBikes, setPublicBikes] = useState<State["bikes"]>([]);
+  const [publicOfferBikes, setPublicOfferBikes] = useState<State["bikes"]>([]);
   const [publicTotal, setPublicTotal] = useState(0);
   const [publicPromotions, setPublicPromotions] = useState<PublicPromotion[]>([]);
   const [publicPromotionsStatus, setPublicPromotionsStatus] = useState<Context["publicPromotionsStatus"]>("loading");
@@ -107,6 +109,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         maxKm: params.has("km") ? Number(params.get("km")) : undefined,
         offersOnly: params.get("ofertas") === "1", order: params.get("ordem") === "menor" ? "lowest" : params.get("ordem") === "maior" ? "highest" : params.get("ordem") === "ano" ? "year" : "recent",
       } : { limit: 3, pageSize: 3, featuredFirst: true });
+      if (pathname === "/") void loadPublicData({ limit: 3, pageSize: 3, offersOnly: true })
+        .then((result) => active && setPublicOfferBikes(result.bikes))
+        .catch(() => active && setPublicOfferBikes([]));
       if (pathname === "/") {
         setPublicPromotionsStatus("loading");
         void loadPublicPromotions(3).then((promotions) => { if (active) { setPublicPromotions(promotions); setPublicPromotionsStatus("loaded"); } }).catch(() => active && setPublicPromotionsStatus("error"));
@@ -161,6 +166,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       value={{
         state,
         publicBikes,
+        publicOfferBikes,
         publicTotal,
         publicPromotions,
         publicPromotionsStatus,

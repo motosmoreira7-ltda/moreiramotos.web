@@ -22,6 +22,7 @@ export interface Bike {
   cost: number;
   status: Status;
   featured: boolean;
+  isOffer: boolean;
   description: string;
   features: string;
   photos: string[];

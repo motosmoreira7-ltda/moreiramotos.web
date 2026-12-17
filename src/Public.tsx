@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Link,
   NavLink,
@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { useStore } from "./store";
 import { available, money, promotionalPrice, slug, whatsapp } from "./domain";
+import { loadPublicPromotionForMotorcycle } from "./supabase-data";
 import { Brand, WhatsApp, WhatsAppIcon, BikeCard, BikePhoto, Empty, instagramLabel } from "./ui";
 import { SimulationPanel } from "./Simulation";
 export function selectHomeBikes<T extends { id: string; featured: boolean }>(bikes: T[], limit = 3) {
@@ -129,7 +130,7 @@ export function PublicLayout() {
 }
 export function Home() {
   const navigate = useNavigate();
-  const { state, publicBikes, publicStatus, refreshPublic, publicPromotions, publicPromotionsStatus } = useStore();
+  const { state, publicBikes, publicOfferBikes, publicStatus, refreshPublic, publicPromotions, publicPromotionsStatus } = useStore();
   const [search, setSearch] = useState("");
   const [brand, setBrand] = useState("");
   const bikes = publicBikes.filter(available);
@@ -262,15 +263,15 @@ export function Home() {
             Explorar ofertas <ArrowUpRight size={20} />
           </Link>
         </div>
-        {publicPromotionsStatus === "loading" ? <p className="promotion-empty" role="status">Carregando ofertas…</p> : publicPromotionsStatus === "error" ? <p className="promotion-empty">Não foi possível carregar as ofertas no momento.</p> : publicPromotions.length ? (
+        {publicPromotionsStatus === "loading" ? <p className="promotion-empty" role="status">Carregando ofertas…</p> : publicPromotionsStatus === "error" ? <p className="promotion-empty">Não foi possível carregar as ofertas no momento.</p> : publicOfferBikes.length ? (
           <div className="bike-grid">
-            {publicPromotions.map((offer) => <article className="bike-card promotion-card" key={offer.id}>
+            {publicOfferBikes.map((offer) => { const promotion = publicPromotions.find((item) => item.id === offer.id); return <article className="bike-card promotion-card" key={offer.id}>
               <Link to={`/motos/${slug(offer)}`} className="bike-photo">
                 <img src={offer.imageVariants?.[0]?.card ?? offer.photos[0]} alt={`${offer.brand} ${offer.model}`} loading="lazy" />
-                <span className="photo-badge">Oferta</span>
+                <span className="photo-badge">{promotion ? "Oferta · Promoção" : "Oferta"}</span>
               </Link>
-              <div className="bike-content"><span className="muted">{offer.brand}</span><h3><Link to={`/motos/${slug(offer)}`}>{offer.model}</Link></h3><p className="specs">{offer.version || `${offer.year} · ${offer.condition}`}</p><div className="card-bottom"><div><del>{money(offer.regularPrice)}</del><strong>{money(offer.promotionalPrice)}</strong></div><Link className="icon-button" to={`/motos/${slug(offer)}`} aria-label={`Ver oferta da ${offer.model}`}><ArrowUpRight /></Link></div></div>
-            </article>)}
+              <div className="bike-content"><span className="muted">{offer.brand}</span><h3><Link to={`/motos/${slug(offer)}`}>{offer.model}</Link></h3><p className="specs">{offer.version || `${offer.year} · ${offer.condition}`}</p><div className="card-bottom"><div>{promotion ? <del>{money(promotion.regularPrice)}</del> : null}<strong>{money(promotion?.promotionalPrice ?? offer.price)}</strong></div><Link className="icon-button" to={`/motos/${slug(offer)}`} aria-label={`Ver oferta da ${offer.model}`}><ArrowUpRight /></Link></div></div>
+            </article>; })}
           </div>
         ) : <p className="promotion-empty">Novas ofertas serão apresentadas aqui.</p>}
       </section>
@@ -469,6 +470,12 @@ export function Detail() {
   const b = publicBikes.find((b) => slug(b) === route && available(b));
   const [photo, setPhoto] = useState(0);
   const [simulationOpen, setSimulationOpen] = useState(false);
+  const [publicPromotionPrice, setPublicPromotionPrice] = useState<number | null>(null);
+  const bikeId = b?.id;
+  useEffect(() => {
+    if (!bikeId) return;
+    void loadPublicPromotionForMotorcycle(bikeId).then(setPublicPromotionPrice).catch(() => setPublicPromotionPrice(null));
+  }, [bikeId]);
   if (!b)
     return (
       <section className="section">
@@ -523,10 +530,10 @@ export function Detail() {
           </h1>
           <p>{b.version}</p>
           <div className="detail-price">
-            {promotionalPrice(b, state.promotions) < b.price && (
+            {(publicPromotionPrice ?? promotionalPrice(b, state.promotions)) < b.price && (
               <del>{money(b.price)}</del>
             )}
-            <strong>{money(promotionalPrice(b, state.promotions))}</strong>
+            <strong>{money(publicPromotionPrice ?? promotionalPrice(b, state.promotions))}</strong>
             <span>Preço ilustrativo, sem oferta comercial.</span>
           </div>
           <WhatsApp

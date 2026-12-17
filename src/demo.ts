@@ -15,6 +15,7 @@ export const emptyBike: Omit<Bike, "id"> = {
   cost: 0,
   status: "Disponível",
   featured: false,
+  isOffer: false,
   description: "",
   features: "",
   photos: [],

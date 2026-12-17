@@ -19,6 +19,7 @@ import {
   type PaymentSettings,
   type SimulationResult,
 } from "./domain";
+import { loadPublicPromotionForMotorcycle } from "./supabase-data";
 
 function installmentText(result: SimulationResult) {
   if (!result.installments || !result.installmentCents) return "";
@@ -74,7 +75,12 @@ export function SimulationPanel({
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const price = promotionalPrice(bike, state.promotions);
+  const [publicPromotionPrice, setPublicPromotionPrice] = useState<number | null>(null);
+  useEffect(() => {
+    if (internal) return;
+    void loadPublicPromotionForMotorcycle(bike.id).then(setPublicPromotionPrice).catch(() => setPublicPromotionPrice(null));
+  }, [bike.id, internal]);
+  const price = internal ? promotionalPrice(bike, state.promotions) : publicPromotionPrice ?? bike.price;
   const payment = paymentSettings ?? state.settings.payment;
   const configuration = payment[method];
   const rules =

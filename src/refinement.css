@@ -127,6 +127,9 @@ th { color: var(--secondary); font-weight: 600; }
 tbody tr:hover { background: #202020; }
 .table-wrap { scrollbar-gutter: stable; }
 .form-grid { gap: var(--space-lg); }
+.commercial-classifications { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 22px; grid-column: 1 / -1; }
+.commercial-classifications > .caption { flex-basis: 100%; }
+.commercial-classifications .checkbox { margin: 0; }
 .empty { padding: 40px 24px; }
 .empty p { margin-inline: auto; }
 .bike-content { padding: var(--space-lg); }
