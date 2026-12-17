@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Calculator, Clipboard, X } from "lucide-react";
 import { useStore } from "./store";
 import { paymentSettingsViewState } from "./payment-state";
+import { MotorcycleSearchSelect } from "./MotorcycleSearchSelect";
 import { BikePhoto, Empty, WhatsAppIcon } from "./ui";
 import {
   methodLabels,
@@ -341,7 +342,9 @@ export function InternalSimulator() {
   const [bikeId, setBikeId] = useState(
     state.bikes.find((bike) => bike.status === "Disponível")?.id ?? "",
   );
-  const bike = state.bikes.find((item) => item.id === bikeId);
+  const availableBikes = state.bikes.filter((item) => item.status === "Disponível");
+  const selectedBikeId = bikeId || availableBikes[0]?.id || "";
+  const bike = state.bikes.find((item) => item.id === selectedBikeId);
   const paymentViewState = paymentSettingsViewState(paymentSettingsStatus);
   const simulations = state.simulations.filter(
     (simulation) => role === "owner" || simulation.role === role,
@@ -359,15 +362,7 @@ export function InternalSimulator() {
       <div className="panel simulator-select">
         <label>
           Motocicleta
-          <select value={bikeId} onChange={(event) => setBikeId(event.target.value)}>
-            {state.bikes
-              .filter((item) => item.status === "Disponível")
-              .map((item) => (
-                <option value={item.id} key={item.id}>
-                  {item.brand} {item.model} · {money(item.price)}
-                </option>
-              ))}
-          </select>
+          <MotorcycleSearchSelect items={availableBikes} selectedId={selectedBikeId} onChange={setBikeId} />
         </label>
       </div>
       {bike ? (

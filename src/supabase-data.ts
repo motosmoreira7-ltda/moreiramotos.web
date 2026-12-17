@@ -323,6 +323,12 @@ export async function loadPaymentSettings(): Promise<PaymentSettings> {
   };
 }
 
+export async function loadSalesProfiles(): Promise<Array<{ id: string; name: string; email: string; role: "owner" | "seller"; active: boolean }>> {
+  const { data, error } = await requireSupabase().from("profiles").select("id, display_name, email, role, active").eq("active", true).in("role", ["owner", "seller"]).order("display_name");
+  if (error) { logSupabaseError("Falha ao carregar vendedores", error); throw error; }
+  return (data ?? []).filter((row) => row.role === "owner" || row.role === "seller").map((row) => ({ id: row.id, name: row.display_name || row.email || row.id, email: row.email ?? "", role: row.role, active: row.active }));
+}
+
 export async function savePaymentSettings(settings: PaymentSettings, userId: string) {
   const client = requireSupabase();
   const rows = paymentSettingsRows(settings, userId);

@@ -3,11 +3,9 @@ import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Bike,
-  Handshake,
   Receipt,
   ArrowDownToLine,
   ChartNoAxesCombined,
-  Users,
   Settings,
   ArrowUpRight,
   Plus,
@@ -33,7 +31,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useStore } from "./store";
 import { useAuth } from "./auth";
-import { createMotorcycle, loadInventory, optimizeExistingMotorcycleImages, removeMotorcycleImages, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
+import { createMotorcycle, loadInventory, loadSalesProfiles, optimizeExistingMotorcycleImages, removeMotorcycleImages, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
+import { MotorcycleSearchSelect } from "./MotorcycleSearchSelect";
 import { Badge, Brand, Empty, PageTitle } from "./ui";
 import { emptyBike } from "./demo";
 import {
@@ -46,8 +45,6 @@ import {
   completeSale,
   reverseSale,
   type Bike as BikeType,
-  type Deal,
-  type State,
   type Sale,
   type Status,
 } from "./domain";
@@ -66,15 +63,13 @@ export const methods = [
   "Financiamento",
   "Pagamento misto",
 ];
-const navigation = [
+export const navigation = [
   ["", "Visão geral", LayoutDashboard],
   ["simulador", "Simulador comercial", Calculator],
   ["estoque", "Estoque", Bike],
-  ["negociacoes", "Negociações", Handshake],
   ["vendas", "Vendas e trocas", Receipt],
   ["compras", "Compras", ArrowDownToLine],
   ["relatorios", "Relatórios", ChartNoAxesCombined],
-  ["equipe", "Equipe", Users],
   ["configuracoes", "Configurações", Settings],
   ["historico", "Histórico", History],
 ] as const;
@@ -133,13 +128,7 @@ export function AdminLayout() {
             .filter(
               ([path]) =>
                 role === "owner" ||
-                ![
-                  "compras",
-                  "relatorios",
-                  "equipe",
-                  "configuracoes",
-                  "historico",
-                ].includes(path),
+                !["compras", "relatorios", "configuracoes", "historico"].includes(path),
             )
             .map(([path, label, Icon]) => (
               <NavLink
@@ -322,22 +311,6 @@ export function Dashboard() {
         </section>
       </div>
       <section className="panel">
-        <div className="section-heading">
-          <h2>Negociações em andamento</h2>
-          <Link to="/painel/negociacoes" className="text-link">
-            Ver negociações <ArrowUpRight size={17} />
-          </Link>
-        </div>
-        <DealTable
-          deals={state.deals.filter(
-            (d) =>
-              !["Concluída", "Cancelada"].includes(d.stage) &&
-              (role === "owner" || d.seller === "Vendedor exemplo"),
-          )}
-          state={state}
-        />
-      </section>
-      <section className="panel">
         <h2>Atenção por modelo</h2>
         <p>
           Limite de revisão: até {state.settings.lowStock} unidade(s)
@@ -367,38 +340,6 @@ export function Metric({
       <strong>{value}</strong>
       <small>{help}</small>
     </div>
-  );
-}
-function DealTable({ deals, state }: { deals: Deal[]; state: State }) {
-  return deals.length ? (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Interessado</th>
-            <th>Motocicleta</th>
-            <th>Origem</th>
-            <th>Responsável</th>
-            <th>Situação</th>
-          </tr>
-        </thead>
-        <tbody>
-          {deals.map((d) => (
-            <tr key={d.id}>
-              <td>{d.customer}</td>
-              <td>{state.bikes.find((b) => b.id === d.bikeId)?.model}</td>
-              <td>{d.source}</td>
-              <td>{d.seller}</td>
-              <td>
-                <Badge>{d.stage}</Badge>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  ) : (
-    <Empty title="Nenhuma negociação em andamento" />
   );
 }
 export function Stock() {
@@ -748,6 +689,7 @@ export function BikeForm({
     </>
   );
 }
+/* Legacy negotiation implementation removed from the panel; historical state remains for compatibility.
 export function Deals() {
   const { state, change, role, notify } = useStore();
   const [editing, setEditing] = useState<Deal | null | undefined>();
@@ -916,12 +858,28 @@ export function Deals() {
     </>
   );
 }
+*/
 export function Sales() {
   const { state, change, role, notify } = useStore();
+  const { user } = useAuth();
   const [create, setCreate] = useState(false);
   const [trade, setTrade] = useState(false);
   const [cancel, setCancel] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [saleBikeId, setSaleBikeId] = useState("");
+  const [salesProfiles, setSalesProfiles] = useState<Array<{ id: string; name: string; email: string; role: "owner" | "seller"; active: boolean }>>([]);
+  const [profilesLoading, setProfilesLoading] = useState(true);
+  const [profilesError, setProfilesError] = useState("");
+  useEffect(() => {
+    let active = true;
+    void loadSalesProfiles().then((profiles) => {
+      if (active) setSalesProfiles(profiles);
+    }).catch((error) => {
+      if (active) setProfilesError(error instanceof Error ? error.message : "Não foi possível carregar os vendedores.");
+    }).finally(() => active && setProfilesLoading(false));
+    return () => { active = false; };
+  }, []);
+  const loggedProfile = salesProfiles.find((profile) => profile.id === user?.id);
   const sales = state.sales.filter(
     (s) => role === "owner" || s.seller === "Vendedor exemplo",
   );
@@ -945,10 +903,10 @@ export function Sales() {
       : undefined;
     const sale: Sale = {
       id: uid(),
-      bikeId: String(data.get("bikeId")),
+      bikeId: saleBikeId,
       customer: String(data.get("customer")),
       seller:
-        role === "seller" ? "Vendedor exemplo" : String(data.get("seller")),
+        role === "seller" ? loggedProfile?.name ?? "" : String(data.get("seller")),
       source: String(data.get("source")),
       method: String(data.get("method")),
       amount: Number(data.get("amount")),
@@ -962,6 +920,7 @@ export function Sales() {
       change("Venda registrada", (s) => completeSale(s, sale, incoming));
       setCreate(false);
       setTrade(false);
+      setSaleBikeId("");
     } catch (e) {
       notify((e as Error).message);
     }
@@ -983,20 +942,7 @@ export function Sales() {
           <div className="form-grid">
             <label>
               Motocicleta
-              <select required name="bikeId">
-                <option value="">Selecione a unidade</option>
-                {state.bikes
-                  .filter((b) =>
-                    ["Disponível", "Em negociação", "Reservado"].includes(
-                      b.status,
-                    ),
-                  )
-                  .map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.brand} {b.model} · {money(b.price)}
-                    </option>
-                  ))}
-              </select>
+              <MotorcycleSearchSelect name="bikeId" required items={state.bikes.filter((b) => ["Disponível", "Em negociação", "Reservado"].includes(b.status))} selectedId={saleBikeId} onChange={setSaleBikeId} />
             </label>
             <label>
               Cliente
@@ -1007,13 +953,10 @@ export function Sales() {
               <select
                 name="seller"
                 disabled={role === "seller"}
-                defaultValue="Vendedor exemplo"
+                defaultValue={loggedProfile?.name ?? ""}
               >
-                {state.members
-                  .filter((m) => m.active)
-                  .map((m) => (
-                    <option key={m.id}>{m.name}</option>
-                  ))}
+                <option value="">{profilesLoading ? "Carregando vendedores…" : "Selecione o vendedor"}</option>
+                {salesProfiles.map((profile) => <option key={profile.id} value={profile.name}>{profile.name}</option>)}
               </select>
             </label>
             <label>
@@ -1042,6 +985,7 @@ export function Sales() {
               </select>
             </label>
           </div>
+          {profilesError && <p className="simulation-error" role="alert">Não foi possível carregar os vendedores: {profilesError}</p>}
           <label className="checkbox">
             <input
               type="checkbox"
@@ -1103,11 +1047,11 @@ export function Sales() {
             gestor.
           </p>
           <div className="actions">
-            <button className="button">Registrar venda na revisão</button>
+            <button className="button" disabled={!saleBikeId || profilesLoading || (role === "seller" && !loggedProfile)}>Registrar venda na revisão</button>
             <button
               type="button"
               className="button outline"
-              onClick={() => setCreate(false)}
+              onClick={() => { setCreate(false); setSaleBikeId(""); }}
             >
               Cancelar
             </button>

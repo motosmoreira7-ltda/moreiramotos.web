@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState, type ReactNode } from "react";
-import { Banknote, ChevronDown, CreditCard, Download, Landmark, Percent, Plus, WalletCards } from "lucide-react";
+import { Banknote, ChevronDown, CreditCard, Download, Landmark, Percent, WalletCards } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -12,9 +12,9 @@ import {
 import { useStore } from "./store";
 import { useAuth } from "./auth";
 import { loadPaymentSettings, removePublicFile, saveCompanySettings, savePaymentSettings, uploadCompanyLogo, validateCompanyLogo } from "./supabase-data";
-import { PageTitle, Empty, Badge } from "./ui";
+import { PageTitle, Empty } from "./ui";
 import { OwnerOnly, Metric, methods } from "./Admin";
-import { day, metrics, money, reportSales, today, uid, type PaymentMethod, type PaymentSettings } from "./domain";
+import { day, metrics, money, reportSales, today, type PaymentMethod, type PaymentSettings } from "./domain";
 import { validatePaymentSettings } from "./simulation";
 import { SimulationPanel } from "./Simulation";
 import { COMPANY_SETTINGS_DRAFT_KEY, hasCompanySettingsChanges, hasDraft, mergeCompanySettingsDraft } from "./drafts";
@@ -318,119 +318,6 @@ export function Reports() {
           </table>
         </div>
       </section>
-    </OwnerOnly>
-  );
-}
-export function Team() {
-  const { state, change, notify } = useStore();
-  return (
-    <OwnerOnly>
-      <PageTitle
-        title="Equipe"
-        description="Revise os perfis de acesso. Convites reais serão feitos por um serviço seguro após integração."
-      />
-      <div className="panel">
-        <h2>Adicionar vendedor de exemplo</h2>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const d = new FormData(form);
-            const email = String(d.get("email")).trim().toLowerCase();
-            if (state.members.some((m) => m.email.toLowerCase() === email)) {
-              notify("Este e-mail já está na equipe de revisão.");
-              return;
-            }
-            change("Vendedor incluído na revisão", (s) => ({
-              ...s,
-              members: [
-                ...s.members,
-                {
-                  id: uid(),
-                  name: String(d.get("name")).trim(),
-                  email,
-                  role: "seller",
-                  active: true,
-                },
-              ],
-            }));
-            form.reset();
-          }}
-        >
-          <div className="two-col">
-            <label>
-              Nome de exemplo
-              <input required name="name" />
-            </label>
-            <label>
-              E-mail de exemplo
-              <input
-                required
-                type="email"
-                name="email"
-                placeholder="vendedor@example.com"
-              />
-            </label>
-          </div>
-          <p className="caption">
-            Nenhum e-mail será enviado e nenhuma conta será criada no backend.
-          </p>
-          <button className="button">
-            <Plus size={17} /> Adicionar à revisão
-          </button>
-        </form>
-      </div>
-      <div className="panel">
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Integrante</th>
-                <th>Perfil</th>
-                <th>Estado</th>
-                <th>Negociações</th>
-                <th>Acesso</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.members.map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    {m.name}
-                    <small>{m.email}</small>
-                  </td>
-                  <td>{m.role === "owner" ? "Gestor" : "Vendedor"}</td>
-                  <td>
-                    <Badge>{m.active ? "Ativo" : "Desativado"}</Badge>
-                  </td>
-                  <td>
-                    {state.deals.filter((d) => d.seller === m.name).length}
-                  </td>
-                  <td>
-                    {m.role === "seller" ? (
-                      <button
-                        className="text-button"
-                        onClick={() =>
-                          change("Acesso do vendedor atualizado", (s) => ({
-                            ...s,
-                            members: s.members.map((x) =>
-                              x.id === m.id ? { ...x, active: !x.active } : x,
-                            ),
-                          }))
-                        }
-                      >
-                        {m.active ? "Desativar" : "Reativar"}
-                      </button>
-                    ) : (
-                      "Gestor principal"
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </OwnerOnly>
   );
 }

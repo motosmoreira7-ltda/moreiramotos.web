@@ -159,6 +159,14 @@ tbody tr:hover { background: #202020; }
 .payment-test-area .simulation-head { padding: 20px; background: #222; border: 1px solid var(--border); border-radius: var(--radius-panel); }
 .payment-settings-actions { padding-top: var(--space-lg); border-top: 1px solid var(--border); gap: var(--space-lg); }
 .detail-paths { margin-top: clamp(32px, 5vw, 48px); }
+.motorcycle-search { position: relative; width: 100%; }
+.motorcycle-search-control { position: relative; }
+.motorcycle-search-control > input { padding-right: 42px; }
+.motorcycle-search-control > svg { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--secondary); }
+.motorcycle-search-results { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; max-height: min(320px, 45vh); overflow-y: auto; padding: 6px; background: #171717; border: 1px solid var(--border); border-radius: var(--radius-control); box-shadow: 0 14px 30px #0008; }
+.motorcycle-search-results button { display: block; width: 100%; padding: 11px 12px; border: 0; border-radius: 4px; background: transparent; color: var(--foreground); text-align: left; cursor: pointer; }
+.motorcycle-search-results button:hover, .motorcycle-search-results button.is-active, .motorcycle-search-results button[aria-selected="true"] { background: #2a2a2a; }
+.motorcycle-search-empty { margin: 8px 12px; font-size: 13px; color: var(--secondary); }
 @media (max-width: 760px) {
   .admin-content .section-heading h2 { font-size: 21px; }
   .admin-content .panel { padding: 20px; }
