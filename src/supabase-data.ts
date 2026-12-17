@@ -38,6 +38,7 @@ export type PublicCatalogQuery = {
 export type PublicCatalogResult = { bikes: Bike[]; total: number };
 export type PublicPromotion = Bike & { promotionId: string; regularPrice: number; promotionalPrice: number };
 export const PUBLIC_PROMOTIONS_SELECT = "promotion_id, motorcycle_id, promotional_price_cents, starts_on, ends_on, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, featured, description";
+export const PUBLIC_PROMOTIONS_ORDER = ["featured", "starts_on", "promotion_id"] as const;
 type ActivePromotionRow = {
   promotion_id: string; motorcycle_id: string; brand: string; model: string; version: string;
   promotional_price_cents: number; starts_on: string; ends_on: string; model_year: number; manufacture_year: number; kilometers: number; color: string; engine_cc: number; fuel: string; condition: "new" | "used";
@@ -247,7 +248,10 @@ export async function loadPublicPromotions(limit = 3): Promise<PublicPromotion[]
   const client = requireSupabase();
   const { data, error } = await client.from("active_promotions_catalog")
     .select(PUBLIC_PROMOTIONS_SELECT)
-    .order("created_at", { ascending: false }).limit(limit);
+    .order(PUBLIC_PROMOTIONS_ORDER[0], { ascending: false })
+    .order(PUBLIC_PROMOTIONS_ORDER[1], { ascending: false })
+    .order(PUBLIC_PROMOTIONS_ORDER[2], { ascending: false })
+    .limit(limit);
   if (error) throw error;
   const rows = (data ?? []) as ActivePromotionRow[];
   const ids = rows.map((row) => row.motorcycle_id);
