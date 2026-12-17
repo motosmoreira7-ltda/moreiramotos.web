@@ -68,16 +68,6 @@ export function initialState(): State {
       },
     ],
     sales: [],
-    promotions: [
-      {
-        id: "promo-1",
-        bikeId: "demo-1",
-        price: 17900,
-        start: "2020-01-01",
-        end: "2099-12-31",
-        active: true,
-      },
-    ],
     members: [
       {
         id: "owner-1",

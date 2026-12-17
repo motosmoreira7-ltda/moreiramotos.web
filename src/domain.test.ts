@@ -6,9 +6,7 @@ import {
   completeSale,
   reverseSale,
   metrics,
-  promotionalPrice,
   reportSales,
-  validatePromotion,
   whatsapp,
   OFFICIAL_WHATSAPP_NUMBER,
   type Sale,
@@ -139,23 +137,6 @@ describe("Regras comerciais de revisão", () => {
       trade,
     );
     expect(() => reverseSale(next, sale.id, "Desistência")).toThrow();
-  });
-  it("promoções respeitam datas e valores", () => {
-    const s = initialState();
-    const p = s.promotions[0];
-    expect(promotionalPrice(s.bikes[0], [p], "2026-12-15")).toBe(17900);
-    expect(
-      promotionalPrice(s.bikes[0], [{ ...p, end: "2025-01-01" }], "2026-12-15"),
-    ).toBe(18500);
-    expect(() =>
-      validatePromotion({ ...p, price: 20000 }, s.bikes[0]),
-    ).toThrow();
-    expect(() =>
-      validatePromotion(
-        { ...p, start: "2026-12-16", end: "2026-12-15" },
-        s.bikes[0],
-      ),
-    ).toThrow();
   });
   it("filtra relatórios por período e dimensões", () => {
     const f = {

@@ -23,8 +23,6 @@ export interface Bike {
   status: Status;
   featured: boolean;
   isOffer: boolean;
-  promotionalPrice?: number;
-  promotionId?: string;
   description: string;
   features: string;
   photos: string[];
@@ -56,14 +54,6 @@ export interface Sale {
   tradeId?: string;
   tradeValue: number;
   reason?: string;
-}
-export interface Promotion {
-  id: string;
-  bikeId: string;
-  price: number;
-  start: string;
-  end: string;
-  active: boolean;
 }
 export interface Member {
   id: string;
@@ -153,7 +143,6 @@ export interface State {
   bikes: Bike[];
   deals: Deal[];
   sales: Sale[];
-  promotions: Promotion[];
   members: Member[];
   audit: Audit[];
   acquisitions: Acquisition[];
@@ -197,21 +186,6 @@ export const bikeSchema = z
     message: "Fabricação não pode superar o ano-modelo",
     path: ["manufacture"],
   });
-export function promotionalPrice(b: Bike, ps: Promotion[], date = today()) {
-  return (
-    ps.find(
-      (p) => p.bikeId === b.id && p.active && p.start <= date && p.end >= date,
-    )?.price ?? b.price
-  );
-}
-export function validatePromotion(p: Promotion, b: Bike) {
-  if (p.price <= 0 || p.price >= b.price)
-    throw new Error(
-      "O preço promocional deve ser positivo e menor que o anunciado.",
-    );
-  if (p.end < p.start)
-    throw new Error("O término deve ser igual ou posterior ao início.");
-}
 export function metrics(sales: Sale[]) {
   const valid = sales.filter((s) => s.confirmed && s.status === "Concluída");
   const revenue = valid.reduce((v, s) => v + s.amount, 0);

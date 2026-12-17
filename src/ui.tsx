@@ -3,7 +3,7 @@ import { ArrowUpRight, Camera as BikeIcon, X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useStore } from "./store";
 import { isAdminRoute, isPublicRoute } from "./public-bootstrap";
-import { money, promotionalPrice, slug, whatsapp, type Bike } from "./domain";
+import { money, slug, whatsapp, type Bike } from "./domain";
 export function Brand() {
   const { state, settingsStatus } = useStore();
   const { pathname } = useLocation();
@@ -92,7 +92,6 @@ export function BikePhoto({ bike, variant = "thumbnail" }: { bike: Bike; variant
   );
 }
 export function BikeCard({ bike }: { bike: Bike }) {
-  const { state } = useStore();
   const cardRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const card = cardRef.current;
@@ -106,13 +105,13 @@ export function BikeCard({ bike }: { bike: Bike }) {
     observer.observe(card);
     return () => observer.disconnect();
   }, []);
-  const price = bike.promotionalPrice ?? promotionalPrice(bike, state.promotions);
+  const price = bike.price;
   return (
     <article ref={cardRef} className="bike-card">
       <Link to={`/motos/${slug(bike)}`} className="bike-photo">
         <BikePhoto bike={bike} variant="card" />
         <span className="photo-badge">
-          {bike.promotionalPrice !== undefined ? "Promoção" : price < bike.price ? "Oferta" : bike.condition}
+          {bike.isOffer ? "Oferta" : bike.condition}
         </span>
       </Link>
       <div className="bike-content">

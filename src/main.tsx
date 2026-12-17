@@ -42,9 +42,6 @@ const Sales = React.lazy(() =>
 const Purchases = React.lazy(() =>
   import("./Admin").then((m) => ({ default: m.Purchases })),
 );
-const Promotions = React.lazy(() =>
-  import("./Admin").then((m) => ({ default: m.Promotions })),
-);
 const Reports = React.lazy(() =>
   import("./Management").then((m) => ({ default: m.Reports })),
 );
@@ -110,7 +107,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="negociacoes" element={<Deals />} />
                 <Route path="vendas" element={<Sales />} />
                 <Route path="compras" element={<Purchases />} />
-                <Route path="promocoes" element={<Promotions />} />
                 <Route path="relatorios" element={<Reports />} />
                 <Route path="equipe" element={<Team />} />
                 <Route path="configuracoes" element={<Configuration />} />

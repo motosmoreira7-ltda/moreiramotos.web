@@ -14,7 +14,7 @@ import { useAuth } from "./auth";
 import { loadPaymentSettings, removePublicFile, saveCompanySettings, savePaymentSettings, uploadCompanyLogo, validateCompanyLogo } from "./supabase-data";
 import { PageTitle, Empty, Badge } from "./ui";
 import { OwnerOnly, Metric, methods } from "./Admin";
-import { day, metrics, money, promotionalPrice, reportSales, today, uid, type PaymentMethod, type PaymentSettings } from "./domain";
+import { day, metrics, money, reportSales, today, uid, type PaymentMethod, type PaymentSettings } from "./domain";
 import { validatePaymentSettings } from "./simulation";
 import { SimulationPanel } from "./Simulation";
 import { COMPANY_SETTINGS_DRAFT_KEY, hasCompanySettingsChanges, hasDraft, mergeCompanySettingsDraft } from "./drafts";
@@ -829,7 +829,7 @@ function PaymentSettingsPanel() {
           <label>
             Motocicleta
             <select value={testBikeId} onChange={(event) => setTestBikeId(event.target.value)}>
-              {state.bikes.filter((bike) => bike.status === "Disponível").map((bike) => <option value={bike.id} key={bike.id}>{bike.brand} {bike.model} · {money(promotionalPrice(bike, state.promotions))}</option>)}
+              {state.bikes.filter((bike) => bike.status === "Disponível").map((bike) => <option value={bike.id} key={bike.id}>{bike.brand} {bike.model} · {money(bike.price)}</option>)}
             </select>
           </label>
         </div>

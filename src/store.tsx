@@ -3,15 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from "react-router-dom";
 import { uid, type State } from "./domain";
 import { useAuth } from "./auth";
-import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData, loadPublicPromotions, loadPublicSettings, type PublicCatalogQuery, type PublicPromotion } from "./supabase-data";
+import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData, loadPublicSettings, type PublicCatalogQuery } from "./supabase-data";
 import { isAdminRoute, isPublicRoute } from "./public-bootstrap";
 interface Context {
   state: State;
   publicBikes: State["bikes"];
   publicOfferBikes: State["bikes"];
   publicTotal: number;
-  publicPromotions: PublicPromotion[];
-  publicPromotionsStatus: "loading" | "loaded" | "error";
   change: (action: string, fn: (s: State) => State, notifyUser?: boolean) => void;
   reset: () => void;
   role: "owner" | "seller";
@@ -25,7 +23,7 @@ interface Context {
 const Store = createContext<Context>(null!);
 function emptyOperationalState(): State {
   return {
-    bikes: [], deals: [], sales: [], promotions: [], members: [], audit: [], acquisitions: [], simulations: [],
+    bikes: [], deals: [], sales: [], members: [], audit: [], acquisitions: [], simulations: [],
     settings: {
       name: "Moreira Motos", whatsapp: "", instagram: "", address: "", hours: "", about: "", logo: "", lowStock: 0,
       payment: {
@@ -40,8 +38,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [publicBikes, setPublicBikes] = useState<State["bikes"]>([]);
   const [publicOfferBikes, setPublicOfferBikes] = useState<State["bikes"]>([]);
   const [publicTotal, setPublicTotal] = useState(0);
-  const [publicPromotions, setPublicPromotions] = useState<PublicPromotion[]>([]);
-  const [publicPromotionsStatus, setPublicPromotionsStatus] = useState<Context["publicPromotionsStatus"]>("loading");
   const { role: authRole } = useAuth();
   const { isAuthenticated } = useAuth();
   const [notice, setNotice] = useState("");
@@ -107,15 +103,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         maxPrice: params.has("max") ? Number(params.get("max")) : undefined,
         minYear: params.has("ano") ? Number(params.get("ano")) : undefined,
         maxKm: params.has("km") ? Number(params.get("km")) : undefined,
-        offersOnly: params.get("ofertas") === "1", promotionsOnly: params.get("promocoes") === "1", order: params.get("ordem") === "menor" ? "lowest" : params.get("ordem") === "maior" ? "highest" : params.get("ordem") === "ano" ? "year" : "recent",
+        offersOnly: params.get("ofertas") === "1", order: params.get("ordem") === "menor" ? "lowest" : params.get("ordem") === "maior" ? "highest" : params.get("ordem") === "ano" ? "year" : "recent",
       } : { limit: 3, pageSize: 3, featuredFirst: true });
       if (pathname === "/") void loadPublicData({ limit: 3, pageSize: 3, offersOnly: true })
         .then((result) => active && setPublicOfferBikes(result.bikes))
         .catch(() => active && setPublicOfferBikes([]));
-      if (pathname === "/") {
-        setPublicPromotionsStatus("loading");
-        void loadPublicPromotions(3).then((promotions) => { if (active) { setPublicPromotions(promotions); setPublicPromotionsStatus("loaded"); } }).catch(() => active && setPublicPromotionsStatus("error"));
-      }
     }
     setSettingsStatus("loading");
     void loadPublicSettings()
@@ -168,8 +160,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         publicBikes,
         publicOfferBikes,
         publicTotal,
-        publicPromotions,
-        publicPromotionsStatus,
         change,
         reset: () => {
           setState(emptyOperationalState());

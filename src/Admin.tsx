@@ -6,7 +6,6 @@ import {
   Handshake,
   Receipt,
   ArrowDownToLine,
-  Tag,
   ChartNoAxesCombined,
   Users,
   Settings,
@@ -34,7 +33,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useStore } from "./store";
 import { useAuth } from "./auth";
-import { createMotorcycle, createPromotion, loadCurrentPromotion, loadInventory, loadPromotions, optimizeExistingMotorcycleImages, setPromotionActive, syncMotorcyclePromotion, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
+import { createMotorcycle, loadInventory, optimizeExistingMotorcycleImages, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
 import { Badge, Brand, Empty, PageTitle } from "./ui";
 import { emptyBike } from "./demo";
 import {
@@ -46,7 +45,6 @@ import {
   today,
   completeSale,
   reverseSale,
-  validatePromotion,
   type Bike as BikeType,
   type Deal,
   type State,
@@ -75,7 +73,6 @@ const navigation = [
   ["negociacoes", "Negociações", Handshake],
   ["vendas", "Vendas e trocas", Receipt],
   ["compras", "Compras", ArrowDownToLine],
-  ["promocoes", "Promoções", Tag],
   ["relatorios", "Relatórios", ChartNoAxesCombined],
   ["equipe", "Equipe", Users],
   ["configuracoes", "Configurações", Settings],
@@ -138,7 +135,6 @@ export function AdminLayout() {
                 role === "owner" ||
                 ![
                   "compras",
-                  "promocoes",
                   "relatorios",
                   "equipe",
                   "configuracoes",
@@ -407,7 +403,7 @@ function DealTable({ deals, state }: { deals: Deal[]; state: State }) {
 }
 export function Stock() {
   const { state, change, role, notify } = useStore();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [edit, setEdit] = useState<BikeType | null | undefined>();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -428,13 +424,11 @@ export function Stock() {
       <BikeForm
         initial={edit}
         onCancel={() => { sessionStorage.removeItem("moreira-bike-draft"); setEdit(undefined); }}
-        onSave={async (bike, files, promotion) => {
+        onSave={async (bike, files) => {
           try {
-            if (promotion?.enabled && promotion.price >= bike.price) throw new Error("O preço promocional deve ser menor que o preço anunciado.");
             const id = edit ? bike.id : await createMotorcycle(bike);
             const savedBike = { ...bike, id };
             if (edit) await updateMotorcycle(savedBike);
-            if (user && promotion) await syncMotorcyclePromotion(id, promotion, user.id, promotion.id);
             let imageError = "";
             if (files.length) { try { await uploadMotorcycleImages(id, files); } catch (error) { imageError = error instanceof Error ? error.message : "Uma ou mais imagens falharam."; } }
             await refresh(); sessionStorage.removeItem("moreira-bike-draft"); setEdit(undefined);
@@ -562,7 +556,7 @@ export function BikeForm({
   onCancel,
 }: {
   initial: BikeType | null;
-  onSave: (b: BikeType, files: File[], promotion?: { id?: string; enabled: boolean; price: number; start: string; end: string }) => Promise<void>;
+  onSave: (b: BikeType, files: File[]) => Promise<void>;
   onCancel: () => void;
 }) {
   const { notify } = useStore();
@@ -573,11 +567,6 @@ export function BikeForm({
   const [status, setStatus] = useState<Status>(initial?.status || "Disponível");
   const [featured, setFeatured] = useState(initial?.featured || false);
   const [isOffer, setIsOffer] = useState(initial?.isOffer || false);
-  const [promotionEnabled, setPromotionEnabled] = useState(false);
-  const [promotionId, setPromotionId] = useState<string>();
-  const [promotionPrice, setPromotionPrice] = useState(0);
-  const [promotionStart, setPromotionStart] = useState(today());
-  const [promotionEnd, setPromotionEnd] = useState(today());
   let draft: Partial<BikeType> = {};
   if (!initial) {
     try { draft = JSON.parse(sessionStorage.getItem(draftKey) || "{}"); } catch { draft = {}; }
@@ -595,13 +584,6 @@ export function BikeForm({
     if (!initial) sessionStorage.setItem(draftKey, JSON.stringify(watched));
   }, [initial, watched]);
   useEffect(() => () => { photos.filter((photo) => photo.startsWith("blob:")).forEach((photo) => URL.revokeObjectURL(photo)); }, [photos]);
-  useEffect(() => {
-    if (!initial?.id) return;
-    void loadCurrentPromotion(initial.id).then((promotion) => {
-      if (!promotion) return;
-      setPromotionEnabled(true); setPromotionId(promotion.id); setPromotionPrice(promotion.price); setPromotionStart(promotion.start); setPromotionEnd(promotion.end);
-    }).catch(() => notify("Não foi possível carregar a promoção atual."));
-  }, [initial?.id, notify]);
   async function upload(files: FileList | null) {
     if (!files) return;
     const good = [...files];
@@ -655,7 +637,7 @@ export function BikeForm({
             status,
             featured,
             isOffer,
-          }, newFiles, { id: promotionId, enabled: promotionEnabled, price: promotionPrice, start: promotionStart, end: promotionEnd });
+          }, newFiles);
           setSaving(false);
         })}
       >
@@ -723,13 +705,7 @@ export function BikeForm({
             <span className="caption">Classificações comerciais</span>
             <label className="checkbox"><input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} /> Destacar</label>
             <label className="checkbox"><input type="checkbox" checked={isOffer} onChange={(e) => setIsOffer(e.target.checked)} /> Oferta</label>
-            <label className="checkbox"><input type="checkbox" checked={promotionEnabled} onChange={(e) => setPromotionEnabled(e.target.checked)} /> Promoção</label>
           </div>
-          {promotionEnabled && <div className="form-grid">
-            <label>Preço promocional<input type="number" min="0.01" step="0.01" value={promotionPrice || ""} onChange={(e) => setPromotionPrice(Number(e.target.value))} required /></label>
-            <label>Data de início<input type="date" value={promotionStart} onChange={(e) => setPromotionStart(e.target.value)} required /></label>
-            <label>Data de término<input type="date" value={promotionEnd} onChange={(e) => setPromotionEnd(e.target.value)} required /></label>
-          </div>}
         </div>
         <p className="caption">
           Somente unidades disponíveis aparecem no catálogo. Vendas devem ser
@@ -1331,142 +1307,6 @@ export function Purchases() {
           </div>
         </>
       )}
-    </OwnerOnly>
-  );
-}
-export function Promotions() {
-  const { state, notify } = useStore();
-  const { user } = useAuth();
-  const [promotions, setPromotions] = useState<import("./domain").Promotion[]>([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => { void loadPromotions().then(setPromotions).catch(() => notify("Não foi possível carregar as promoções.")).finally(() => setLoading(false)); }, [notify]);
-  return (
-    <OwnerOnly>
-      <PageTitle
-        title="Promoções"
-        description="Ofertas com validade, sem alterar valores de vendas já registradas."
-      />
-      <form
-        className="panel"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
-          const d = new FormData(form);
-          const p = {
-            id: uid(),
-            bikeId: String(d.get("bike")),
-            price: Number(d.get("price")),
-            start: String(d.get("start")),
-            end: String(d.get("end")),
-            active: true,
-          };
-          try {
-            const b = state.bikes.find((b) => b.id === p.bikeId);
-            if (!b) throw new Error("Selecione uma motocicleta.");
-            validatePromotion(p, b);
-            if (
-              promotions.some(
-                (x) =>
-                  x.bikeId === p.bikeId &&
-                  x.active &&
-                  x.start <= p.end &&
-                  x.end >= p.start,
-              )
-            )
-              throw new Error(
-                "Já existe uma promoção ativa neste período para a unidade.",
-              );
-            if (!user) throw new Error("Sessão não encontrada.");
-            void createPromotion(p, user.id).then((created) => { setPromotions((current) => [created, ...current]); form.reset(); notify("Promoção criada com sucesso."); }).catch((error) => notify(error instanceof Error ? error.message : "Não foi possível criar a promoção."));
-          } catch (e) {
-            notify((e as Error).message);
-          }
-        }}
-      >
-        <h2>Criar oferta</h2>
-        <div className="form-grid">
-          <label>
-            Motocicleta
-            <select name="bike" required>
-              <option value="">Selecione</option>
-              {state.bikes
-                .filter((b) => b.status === "Disponível")
-                .map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.model} · {money(b.price)}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Preço promocional
-            <input name="price" type="number" required min="0.01" step="0.01" />
-          </label>
-          <label>
-            Início
-            <input name="start" type="date" required defaultValue={today()} />
-          </label>
-          <label>
-            Fim
-            <input name="end" type="date" required defaultValue={today()} />
-          </label>
-        </div>
-        <button className="button">Criar promoção</button>
-      </form>
-      <div className="panel">
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Motocicleta</th>
-                <th>Valor promocional</th>
-                <th>Validade</th>
-                <th>Status</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? <tr><td colSpan={5}>Carregando promoções…</td></tr> : promotions.map((p) => (
-                <tr key={p.id}>
-                  <td>{state.bikes.find((b) => b.id === p.bikeId)?.model}</td>
-                  <td>{money(p.price)}</td>
-                  <td>
-                    {day(p.start)} a {day(p.end)}
-                  </td>
-                  <td>{p.active ? "Ativa" : "Inativa"}</td>
-                  <td>
-                    <button
-                      className="text-button"
-                      onClick={() => {
-                        if (
-                          !p.active &&
-                          promotions.some(
-                            (x) =>
-                              x.id !== p.id &&
-                              x.bikeId === p.bikeId &&
-                              x.active &&
-                              x.start <= p.end &&
-                              x.end >= p.start,
-                          )
-                        ) {
-                          notify(
-                            "Conflito de período com outra promoção ativa.",
-                          );
-                          return;
-                        }
-                        if (!user) return;
-                        void setPromotionActive(p.id, !p.active, user.id).then(() => { setPromotions((current) => current.map((x) => x.id === p.id ? { ...x, active: !x.active } : x)); notify("Promoção atualizada com sucesso."); }).catch(() => notify("Não foi possível atualizar a promoção."));
-                      }}
-                    >
-                      {p.active ? "Desativar" : "Ativar"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </OwnerOnly>
   );
 }

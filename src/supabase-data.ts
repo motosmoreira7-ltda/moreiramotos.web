@@ -1,4 +1,4 @@
-import type { Bike, PaymentSettings, Promotion, Settings, Status } from "./domain";
+import type { Bike, PaymentSettings, Settings, Status } from "./domain";
 import { requireSupabase } from "./lib/supabase";
 
 type PaymentRow = {
@@ -34,18 +34,8 @@ export type PublicCatalogQuery = {
   limit?: number;
   featuredFirst?: boolean;
   offersOnly?: boolean;
-  promotionsOnly?: boolean;
 };
 export type PublicCatalogResult = { bikes: Bike[]; total: number };
-export type PublicPromotion = Bike & { promotionId: string; regularPrice: number; promotionalPrice: number };
-export type PromotionDraft = { id?: string; enabled: boolean; price: number; start: string; end: string };
-export const PUBLIC_PROMOTIONS_SELECT = "promotion_id, motorcycle_id, promotional_price_cents, starts_on, ends_on, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, featured, description";
-export const PUBLIC_PROMOTIONS_ORDER = ["featured", "starts_on", "promotion_id"] as const;
-type ActivePromotionRow = {
-  promotion_id: string; motorcycle_id: string; brand: string; model: string; version: string;
-  promotional_price_cents: number; starts_on: string; ends_on: string; model_year: number; manufacture_year: number; kilometers: number; color: string; engine_cc: number; fuel: string; condition: "new" | "used";
-  asking_price_cents: number; featured: boolean; description: string;
-};
 type MotorcycleRow = CatalogRow & { kilometers: number; cost_cents: number; status: string; deleted_at: string | null };
 type CompanySettingsRow = { name: string; whatsapp: string; instagram: string; address: string; hours: string; about: string; logo_path: string | null; low_stock_threshold: number };
 
@@ -156,55 +146,6 @@ export async function updateMotorcycle(bike: Bike) {
   if (error) throw error;
 }
 
-type PromotionRow = { id: string; motorcycle_id: string; promotional_price_cents: number; starts_on: string; ends_on: string; active: boolean };
-function promotionFromRow(row: PromotionRow): Promotion {
-  return { id: row.id, bikeId: row.motorcycle_id, price: Number(row.promotional_price_cents) / 100, start: row.starts_on, end: row.ends_on, active: row.active };
-}
-export async function loadPromotions(): Promise<Promotion[]> {
-  const { data, error } = await requireSupabase().from("promotions").select("id, motorcycle_id, promotional_price_cents, starts_on, ends_on, active").order("starts_on", { ascending: false });
-  if (error) throw error;
-  return ((data ?? []) as PromotionRow[]).map(promotionFromRow);
-}
-export async function loadCurrentPromotion(motorcycleId: string): Promise<Promotion | null> {
-  const today = new Date().toISOString().slice(0, 10);
-  const { data, error } = await requireSupabase().from("promotions").select("id, motorcycle_id, promotional_price_cents, starts_on, ends_on, active").eq("motorcycle_id", motorcycleId).eq("active", true).lte("starts_on", today).gte("ends_on", today).order("starts_on", { ascending: false }).limit(1);
-  if (error) throw error;
-  return data?.[0] ? promotionFromRow(data[0] as PromotionRow) : null;
-}
-export async function syncMotorcyclePromotion(motorcycleId: string, draft: PromotionDraft, userId: string, currentId?: string) {
-  const client = requireSupabase();
-  if (draft.enabled) {
-    if (!draft.start || !draft.end || draft.price <= 0) throw new Error("Informe preço e período válidos para a promoção.");
-    if (draft.end < draft.start) throw new Error("O término deve ser igual ou posterior ao início.");
-    const payload = { motorcycle_id: motorcycleId, promotional_price_cents: Math.round(draft.price * 100), starts_on: draft.start, ends_on: draft.end, active: true, updated_by: userId };
-    if (currentId) {
-      const { error } = await client.from("promotions").update(payload).eq("id", currentId);
-      if (error) throw error;
-    } else {
-      const current = await loadCurrentPromotion(motorcycleId);
-      if (current) {
-        const { error } = await client.from("promotions").update(payload).eq("id", current.id);
-        if (error) throw error;
-      } else {
-        const { error } = await client.from("promotions").insert({ ...payload, created_by: userId });
-        if (error) throw error;
-      }
-    }
-  } else if (currentId) {
-    const { error } = await client.from("promotions").update({ active: false, updated_by: userId }).eq("id", currentId);
-    if (error) throw error;
-  }
-}
-export async function setPromotionActive(id: string, active: boolean, userId: string) {
-  const { error } = await requireSupabase().from("promotions").update({ active, updated_by: userId }).eq("id", id);
-  if (error) throw error;
-}
-export async function createPromotion(p: Promotion, userId: string) {
-  const { data, error } = await requireSupabase().from("promotions").insert({ motorcycle_id: p.bikeId, promotional_price_cents: Math.round(p.price * 100), starts_on: p.start, ends_on: p.end, active: true, created_by: userId, updated_by: userId }).select("id, motorcycle_id, promotional_price_cents, starts_on, ends_on, active").single();
-  if (error) throw error;
-  return promotionFromRow(data as PromotionRow);
-}
-
 export async function uploadMotorcycleImages(motorcycleId: string, files: File[]) {
   const client = requireSupabase();
   const uploaded: string[] = [];
@@ -259,18 +200,10 @@ export async function loadPublicData(query: PublicCatalogQuery = {}): Promise<Pu
   const client = requireSupabase();
   const pageSize = Math.min(Math.max(query.pageSize ?? query.limit ?? 12, 1), 12);
   const page = Math.max(query.page ?? 1, 1);
-  let promotionalIds: string[] | undefined;
-  if (query.promotionsOnly) {
-    const { data, error } = await client.from("active_promotions_catalog").select("motorcycle_id");
-    if (error) throw error;
-    promotionalIds = [...new Set((data ?? []).map((row) => String((row as { motorcycle_id: string }).motorcycle_id)))];
-    if (!promotionalIds.length) return { bikes: [], total: 0 };
-  }
   let request = client.from("motorcycle_catalog")
     .select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, status, featured, is_offer, description, features, created_at", { count: "exact" })
     .eq("status", "available");
   if (query.offersOnly) request = request.eq("is_offer", true);
-  if (promotionalIds) request = request.in("id", promotionalIds);
   if (query.search) request = request.or(`brand.ilike.%${query.search}%,model.ilike.%${query.search}%`);
   if (query.brand) request = request.eq("brand", query.brand);
   if (query.condition) request = request.eq("condition", query.condition === "Nova" ? "new" : "used");
@@ -284,11 +217,6 @@ export async function loadPublicData(query: PublicCatalogQuery = {}): Promise<Pu
   const { data: catalog, count, error: catalogError } = await request.range((page - 1) * pageSize, page * pageSize - 1);
   if (catalogError) { logSupabaseError("Falha ao carregar catálogo público", { code: catalogError.code, message: catalogError.message, details: catalogError.details, hint: catalogError.hint }); throw catalogError; }
   const ids = ((catalog ?? []) as CatalogRow[]).map((row) => row.id);
-  const { data: promotionRows, error: promotionError } = ids.length
-    ? await client.from("active_promotions_catalog").select("promotion_id, motorcycle_id, promotional_price_cents").in("motorcycle_id", ids)
-    : { data: [], error: null };
-  if (promotionError) throw promotionError;
-  const promotionByBike = new Map((promotionRows ?? []).map((row) => [String((row as { motorcycle_id: string }).motorcycle_id), row as { promotion_id: string; promotional_price_cents: number }]));
   const { data: images, error: imagesError } = ids.length
     ? await client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, thumbnail_url, card_url, product_url, sort_order").in("motorcycle_id", ids).order("sort_order")
     : { data: [], error: null };
@@ -301,8 +229,6 @@ export async function loadPublicData(query: PublicCatalogQuery = {}): Promise<Pu
       color: row.color, cc: row.engine_cc, fuel: row.fuel,
       condition: row.condition === "new" ? "Nova" : "Usada",
       price: Number(row.asking_price_cents) / 100, cost: 0,
-      promotionalPrice: promotionByBike.get(row.id) ? Number(promotionByBike.get(row.id)!.promotional_price_cents) / 100 : undefined,
-      promotionId: promotionByBike.get(row.id)?.promotion_id,
       status: statusMap[row.status] ?? "Indisponível", featured: row.featured, isOffer: row.is_offer,
       description: row.description, features: row.features,
       photos: imageRows.filter((image) => image.motorcycle_id === row.id).map((image) => image.card_url ?? image.public_url ?? image.storage_path),
@@ -311,40 +237,6 @@ export async function loadPublicData(query: PublicCatalogQuery = {}): Promise<Pu
   })), total: count ?? 0 };
 }
 
-export async function loadPublicPromotions(limit = 3): Promise<PublicPromotion[]> {
-  const client = requireSupabase();
-  const { data, error } = await client.from("active_promotions_catalog")
-    .select(PUBLIC_PROMOTIONS_SELECT)
-    .order(PUBLIC_PROMOTIONS_ORDER[0], { ascending: false })
-    .order(PUBLIC_PROMOTIONS_ORDER[1], { ascending: false })
-    .order(PUBLIC_PROMOTIONS_ORDER[2], { ascending: false })
-    .limit(limit);
-  if (error) throw error;
-  const rows = (data ?? []) as ActivePromotionRow[];
-  const ids = rows.map((row) => row.motorcycle_id);
-  const { data: images, error: imagesError } = ids.length
-    ? await client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, card_url, is_primary, sort_order").in("motorcycle_id", ids).order("is_primary", { ascending: false }).order("sort_order")
-    : { data: [], error: null };
-  if (imagesError) throw imagesError;
-  const imageRows = (images ?? []) as Array<{ motorcycle_id: string; public_url: string | null; storage_path: string; card_url?: string | null; is_primary: boolean; sort_order: number }>;
-  return rows.map((row) => {
-    const bikeImages = imageRows.filter((image) => image.motorcycle_id === row.motorcycle_id);
-    return {
-      id: row.motorcycle_id, promotionId: row.promotion_id, brand: row.brand, model: row.model, version: row.version,
-      year: row.model_year, manufacture: row.manufacture_year, km: row.kilometers, color: row.color, cc: row.engine_cc, fuel: row.fuel,
-      condition: row.condition === "new" ? "Nova" : "Usada", price: row.asking_price_cents / 100, regularPrice: row.asking_price_cents / 100, promotionalPrice: row.promotional_price_cents / 100,
-      cost: 0, status: "Disponível", featured: row.featured, isOffer: false, description: row.description, features: "",
-      photos: bikeImages.map((image) => image.card_url ?? image.public_url ?? image.storage_path), created: row.starts_on,
-      imageVariants: bikeImages.map((image) => ({ thumbnail: image.card_url ?? image.public_url ?? image.storage_path, card: image.card_url ?? image.public_url ?? image.storage_path, product: image.card_url ?? image.public_url ?? image.storage_path })),
-    };
-  });
-}
-
-export async function loadPublicPromotionForMotorcycle(motorcycleId: string): Promise<number | null> {
-  const { data, error } = await requireSupabase().from("active_promotions_catalog").select("motorcycle_id, promotional_price_cents").eq("motorcycle_id", motorcycleId).limit(1).maybeSingle();
-  if (error) throw error;
-  return data ? Number((data as { promotional_price_cents: number }).promotional_price_cents) / 100 : null;
-}
 
 export async function loadCompanySettings(): Promise<Partial<Settings>> {
   const { data, error } = await requireSupabase()

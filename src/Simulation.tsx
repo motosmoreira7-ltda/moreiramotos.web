@@ -3,14 +3,12 @@ import { Calculator, Clipboard, X } from "lucide-react";
 import { useStore } from "./store";
 import { BikePhoto, Empty, WhatsAppIcon } from "./ui";
 import {
-  bikeSimulationPrice,
   methodLabels,
   simulate,
   SimulationUnavailable,
 } from "./simulation";
 import {
   money,
-  promotionalPrice,
   slug,
   uid,
   whatsapp,
@@ -19,7 +17,6 @@ import {
   type PaymentSettings,
   type SimulationResult,
 } from "./domain";
-import { loadPublicPromotionForMotorcycle } from "./supabase-data";
 
 function installmentText(result: SimulationResult) {
   if (!result.installments || !result.installmentCents) return "";
@@ -75,12 +72,7 @@ export function SimulationPanel({
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const [publicPromotionPrice, setPublicPromotionPrice] = useState<number | null>(null);
-  useEffect(() => {
-    if (internal) return;
-    void loadPublicPromotionForMotorcycle(bike.id).then(setPublicPromotionPrice).catch(() => setPublicPromotionPrice(null));
-  }, [bike.id, internal]);
-  const price = internal ? promotionalPrice(bike, state.promotions) : publicPromotionPrice ?? bike.price;
+  const price = bike.price;
   const payment = paymentSettings ?? state.settings.payment;
   const configuration = payment[method];
   const rules =
@@ -115,7 +107,7 @@ export function SimulationPanel({
     setCopied(false);
     try {
       const next = simulate(
-        bikeSimulationPrice(bike, price),
+        Math.round(price * 100),
         method,
         payment,
         Math.round(entry * 100),
@@ -372,7 +364,7 @@ export function InternalSimulator() {
               .filter((item) => item.status === "Disponível")
               .map((item) => (
                 <option value={item.id} key={item.id}>
-                  {item.brand} {item.model} · {money(promotionalPrice(item, state.promotions))}
+                  {item.brand} {item.model} · {money(item.price)}
                 </option>
               ))}
           </select>

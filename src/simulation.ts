@@ -1,5 +1,4 @@
 import type {
-  Bike,
   PaymentMethod,
   PaymentSettings,
   PaymentRule,
@@ -97,11 +96,6 @@ export function simulate(priceCents: number, method: PaymentMethod, settings: Pa
   if (method === "cash") return simpleResult(price, settings.cash);
   if (method === "card") return installmentResult(price, entryCents, installments, settings.card);
   return installmentResult(price, entryCents, installments, { ...settings.financing, rules: settings.financing.terms });
-}
-
-export function bikeSimulationPrice(bike: Bike, promotionalPrice: number) {
-  const price = promotionalPrice > 0 ? promotionalPrice : bike.price;
-  return Math.round(price * 100);
 }
 
 export function validatePaymentSettings(settings: PaymentSettings) {
