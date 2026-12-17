@@ -99,7 +99,7 @@ export function BikeCard({ bike }: { bike: Bike }) {
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       const index = Array.from(card.parentElement?.children ?? []).indexOf(card);
-      card.animate([{ opacity: .45, transform: "translateY(14px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 420, delay: Math.min(index % 6, 5) * 55, easing: "cubic-bezier(.16,1,.3,1)" });
+      card.animate([{ opacity: 1, transform: "translateY(14px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 420, delay: Math.min(index % 6, 5) * 55, easing: "cubic-bezier(.16,1,.3,1)" });
       observer.disconnect();
     }, { threshold: .12 });
     observer.observe(card);

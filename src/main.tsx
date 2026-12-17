@@ -37,9 +37,6 @@ const Stock = React.lazy(() =>
 const Sales = React.lazy(() =>
   import("./Admin").then((m) => ({ default: m.Sales })),
 );
-const Purchases = React.lazy(() =>
-  import("./Admin").then((m) => ({ default: m.Purchases })),
-);
 const Reports = React.lazy(() =>
   import("./Management").then((m) => ({ default: m.Reports })),
 );
@@ -100,7 +97,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="simulador" element={<InternalSimulator />} />
                 <Route path="estoque" element={<Stock />} />
                 <Route path="vendas" element={<Sales />} />
-                <Route path="compras" element={<Purchases />} />
                 <Route path="relatorios" element={<Reports />} />
                 <Route path="configuracoes" element={<Configuration />} />
                 <Route path="historico" element={<AuditLog />} />

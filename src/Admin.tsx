@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   Bike,
   Receipt,
-  ArrowDownToLine,
   ChartNoAxesCombined,
   Settings,
   ArrowUpRight,
@@ -31,7 +30,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useStore } from "./store";
 import { useAuth } from "./auth";
-import { createMotorcycle, loadInventory, loadSalesProfiles, optimizeExistingMotorcycleImages, removeMotorcycleImages, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
+import { confirmPersistedSale, createMotorcycle, loadInventory, loadSalesProfiles, optimizeExistingMotorcycleImages, persistSale, removeMotorcycleImages, reversePersistedSale, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
 import { MotorcycleSearchSelect } from "./MotorcycleSearchSelect";
 import { Badge, Brand, Empty, PageTitle } from "./ui";
 import { emptyBike } from "./demo";
@@ -68,7 +67,6 @@ export const navigation = [
   ["simulador", "Simulador comercial", Calculator],
   ["estoque", "Estoque", Bike],
   ["vendas", "Vendas e trocas", Receipt],
-  ["compras", "Compras", ArrowDownToLine],
   ["relatorios", "Relatórios", ChartNoAxesCombined],
   ["configuracoes", "Configurações", Settings],
   ["historico", "Histórico", History],
@@ -186,13 +184,14 @@ export function OwnerOnly({ children }: { children: ReactNode }) {
 }
 export function Dashboard() {
   const { state, role, inventoryStatus } = useStore();
+  const { profile } = useAuth();
   const [period, setPeriod] = useState("30");
   const start = new Date();
   start.setDate(start.getDate() - Number(period) + 1);
   const sales = state.sales.filter(
     (s) =>
       s.date >= start.toISOString().slice(0, 10) &&
-      (role === "owner" || s.seller === "Vendedor exemplo"),
+      role === "owner" || s.seller === profile?.display_name,
   );
   const m = metrics(sales);
   const models = [...new Set(state.bikes.map((b) => `${b.brand} ${b.model}`))];
@@ -867,6 +866,7 @@ export function Sales() {
   const [cancel, setCancel] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [saleBikeId, setSaleBikeId] = useState("");
+  const [saleSellerId, setSaleSellerId] = useState("");
   const [salesProfiles, setSalesProfiles] = useState<Array<{ id: string; name: string; email: string; role: "owner" | "seller"; active: boolean }>>([]);
   const [profilesLoading, setProfilesLoading] = useState(true);
   const [profilesError, setProfilesError] = useState("");
@@ -880,10 +880,8 @@ export function Sales() {
     return () => { active = false; };
   }, []);
   const loggedProfile = salesProfiles.find((profile) => profile.id === user?.id);
-  const sales = state.sales.filter(
-    (s) => role === "owner" || s.seller === "Vendedor exemplo",
-  );
-  function submit(e: FormEvent<HTMLFormElement>) {
+  const sales = state.sales.filter((s) => role === "owner" || s.seller === loggedProfile?.name);
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const incoming: BikeType | undefined = trade
@@ -905,8 +903,8 @@ export function Sales() {
       id: uid(),
       bikeId: saleBikeId,
       customer: String(data.get("customer")),
-      seller:
-        role === "seller" ? loggedProfile?.name ?? "" : String(data.get("seller")),
+      seller: (role === "seller" ? loggedProfile : salesProfiles.find((profile) => profile.id === String(data.get("seller"))))?.name ?? "",
+      sellerId: role === "seller" ? loggedProfile?.id : String(data.get("seller") || saleSellerId || "") || undefined,
       source: String(data.get("source")),
       method: String(data.get("method")),
       amount: Number(data.get("amount")),
@@ -917,10 +915,13 @@ export function Sales() {
       tradeValue: incoming?.cost || 0,
     };
     try {
-      change("Venda registrada", (s) => completeSale(s, sale, incoming));
+      if (!user?.id) throw new Error("Sessão comercial não disponível.");
+      const persistedSale = await persistSale(sale, user.id, incoming);
+      change("Venda registrada", (s) => completeSale(s, { ...persistedSale, id: persistedSale.id }, incoming));
       setCreate(false);
       setTrade(false);
       setSaleBikeId("");
+      setSaleSellerId("");
     } catch (e) {
       notify((e as Error).message);
     }
@@ -953,10 +954,11 @@ export function Sales() {
               <select
                 name="seller"
                 disabled={role === "seller"}
-                defaultValue={loggedProfile?.name ?? ""}
+                defaultValue={loggedProfile?.id ?? ""}
+                onChange={(event) => setSaleSellerId(event.target.value)}
               >
                 <option value="">{profilesLoading ? "Carregando vendedores…" : "Selecione o vendedor"}</option>
-                {salesProfiles.map((profile) => <option key={profile.id} value={profile.name}>{profile.name}</option>)}
+                {salesProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
               </select>
             </label>
             <label>
@@ -1061,9 +1063,12 @@ export function Sales() {
       {cancel && (
         <form
           className="panel"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             try {
+              const saleToReverse = state.sales.find((sale) => sale.id === cancel);
+              if (!saleToReverse) throw new Error("Venda não encontrada.");
+              await reversePersistedSale(saleToReverse.id, saleToReverse.bikeId, reason);
               change("Venda revertida", (s) => reverseSale(s, cancel, reason));
               setCancel(null);
               setReason("");
@@ -1145,16 +1150,12 @@ export function Sales() {
                           {!s.confirmed && (
                             <button
                               className="text-button"
-                              onClick={() =>
-                                change("Recebimento confirmado", (st) => ({
-                                  ...st,
-                                  sales: st.sales.map((x) =>
-                                    x.id === s.id
-                                      ? { ...x, confirmed: true }
-                                      : x,
-                                  ),
-                                }))
-                              }
+                              onClick={async () => {
+                                try {
+                                  await confirmPersistedSale(s.id);
+                                  change("Recebimento confirmado", (st) => ({ ...st, sales: st.sales.map((x) => x.id === s.id ? { ...x, confirmed: true } : x) }));
+                                } catch (error) { notify(error instanceof Error ? `Não foi possível confirmar o recebimento: ${error.message}` : "Não foi possível confirmar o recebimento."); }
+                              }}
                             >
                               Confirmar recebimento
                             </button>
@@ -1183,6 +1184,7 @@ export function Sales() {
     </>
   );
 }
+/* Purchases module removed from the panel; acquisitions remain in the domain for compatibility.
 export function Purchases() {
   const { state, change } = useStore();
   const [adding, setAdding] = useState(false);
@@ -1256,3 +1258,4 @@ export function Purchases() {
     </OwnerOnly>
   );
 }
+*/

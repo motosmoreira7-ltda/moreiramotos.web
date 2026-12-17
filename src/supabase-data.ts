@@ -1,4 +1,4 @@
-import type { Bike, PaymentSettings, Settings, Status } from "./domain";
+import type { Bike, PaymentSettings, Sale, Settings, Status } from "./domain";
 import { requireSupabase } from "./lib/supabase";
 
 type PaymentRow = {
@@ -97,6 +97,50 @@ export async function loadInventory(): Promise<Bike[]> {
   if (imageError) throw imageError;
   const rows = (images ?? []) as CatalogImageRow[];
   return ((motorcycles ?? []) as MotorcycleRow[]).map((row) => bikeFromRow(row, rows.filter((image) => image.motorcycle_id === row.id)));
+}
+
+const paymentMethodToDb: Record<string, "pix" | "cash" | "card" | "financing"> = { Pix: "pix", Dinheiro: "cash", "Cartão de crédito": "card", Financiamento: "financing", "Pagamento misto": "pix" };
+const saleStatusFromDb: Record<string, Sale["status"]> = { completed: "Concluída", cancelled: "Cancelada" };
+
+export async function loadSales(): Promise<Sale[]> {
+  const { data, error } = await requireSupabase().from("sales").select("id, motorcycle_id, customer_id, seller_id, source, payment_method, amount_cents, confirmed, status, sale_date, cancellation_reason, customers(full_name), profiles:seller_id(display_name)").order("sale_date", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const customer = Array.isArray(row.customers) ? row.customers[0] : row.customers;
+    const seller = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    return { id: row.id, bikeId: row.motorcycle_id ?? "", customer: customer?.full_name ?? "", seller: seller?.display_name ?? "", sellerId: row.seller_id ?? undefined, customerId: row.customer_id ?? undefined, source: row.source, method: row.payment_method, amount: Number(row.amount_cents) / 100, confirmed: Boolean(row.confirmed), status: saleStatusFromDb[row.status] ?? "Concluída", date: String(row.sale_date).slice(0, 10), tradeValue: 0, reason: row.cancellation_reason ?? undefined };
+  });
+}
+
+export async function persistSale(sale: Sale, userId: string, trade?: Bike) {
+  const client = requireSupabase();
+  if (trade) throw new Error("Registro de venda com troca requer a operação transacional do backend e não foi executado.");
+  const existing = await client.from("sales").select("id").eq("id", sale.id).maybeSingle();
+  if (existing.error) throw existing.error;
+  if (existing.data) return sale;
+  const customerResult = await client.from("customers").insert({ full_name: sale.customer, created_by: userId }).select("id").single();
+  if (customerResult.error) throw customerResult.error;
+  const customerId = String(customerResult.data.id);
+  const saleResult = await client.from("sales").insert({ id: sale.id, motorcycle_id: sale.bikeId, customer_id: customerId, seller_id: sale.sellerId ?? userId, source: sale.source, payment_method: paymentMethodToDb[sale.method] ?? "pix", amount_cents: Math.round(sale.amount * 100), confirmed: sale.confirmed, status: sale.status === "Cancelada" ? "cancelled" : "completed", sale_date: sale.date, created_by: userId }).select("id").single();
+  if (saleResult.error) throw saleResult.error;
+  const { error: bikeError } = await client.from("motorcycles").update({ status: "sold" }).eq("id", sale.bikeId);
+  if (bikeError) throw bikeError;
+  const { error: movementError } = await client.from("inventory_movements").insert({ motorcycle_id: sale.bikeId, movement_type: "sale", from_status: "available", to_status: "sold", reference_type: "sale", reference_id: saleResult.data.id, created_by: userId });
+  if (movementError) throw movementError;
+  return { ...sale, id: String(saleResult.data.id), customerId };
+}
+
+export async function confirmPersistedSale(saleId: string) {
+  const { error } = await requireSupabase().from("sales").update({ confirmed: true }).eq("id", saleId);
+  if (error) throw error;
+}
+
+export async function reversePersistedSale(saleId: string, motorcycleId: string, reason: string) {
+  const client = requireSupabase();
+  const { error: saleError } = await client.from("sales").update({ status: "cancelled", cancellation_reason: reason }).eq("id", saleId);
+  if (saleError) throw saleError;
+  const { error: bikeError } = await client.from("motorcycles").update({ status: "available" }).eq("id", motorcycleId);
+  if (bikeError) throw bikeError;
 }
 
 export function motorcyclePayload(bike: Bike) {

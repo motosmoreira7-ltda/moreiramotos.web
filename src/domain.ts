@@ -55,6 +55,8 @@ export interface Sale {
   tradeId?: string;
   tradeValue: number;
   reason?: string;
+  sellerId?: string;
+  customerId?: string;
 }
 export interface Member {
   id: string;

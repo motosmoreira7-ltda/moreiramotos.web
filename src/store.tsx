@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from "react-router-dom";
 import { uid, type State } from "./domain";
 import { useAuth } from "./auth";
-import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData, loadPublicSettings, type PublicCatalogQuery } from "./supabase-data";
+import { loadCompanySettings, loadInventory, loadPaymentSettings, loadPublicData, loadPublicSettings, loadSales, loadSalesProfiles, type PublicCatalogQuery } from "./supabase-data";
 import { isAdminRoute, isPublicRoute } from "./public-bootstrap";
 interface Context {
   state: State;
@@ -99,9 +99,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const requestId = ++adminRequest.current;
     setInventoryStatus("loading");
     try {
-      const bikes = await loadInventory();
+      const [bikes, sales, members] = await Promise.all([loadInventory(), loadSales(), loadSalesProfiles()]);
       if (requestId !== adminRequest.current) return;
-      setState((current) => ({ ...current, bikes }));
+      setState((current) => ({ ...current, bikes, sales, members }));
       setInventoryStatus("loaded");
     } catch (error) {
       setInventoryStatus("error");
