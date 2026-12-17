@@ -33,7 +33,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useStore } from "./store";
 import { useAuth } from "./auth";
-import { createMotorcycle, loadInventory, optimizeExistingMotorcycleImages, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
+import { createMotorcycle, loadInventory, optimizeExistingMotorcycleImages, removeMotorcycleImages, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
 import { Badge, Brand, Empty, PageTitle } from "./ui";
 import { emptyBike } from "./demo";
 import {
@@ -424,12 +424,13 @@ export function Stock() {
       <BikeForm
         initial={edit}
         onCancel={() => { sessionStorage.removeItem("moreira-bike-draft"); setEdit(undefined); }}
-        onSave={async (bike, files) => {
+        onSave={async (bike, files, removedImageIds) => {
           try {
             const id = edit ? bike.id : await createMotorcycle(bike);
             const savedBike = { ...bike, id };
             if (edit) await updateMotorcycle(savedBike);
             let imageError = "";
+            if (removedImageIds.length) await removeMotorcycleImages(id, removedImageIds);
             if (files.length) { try { await uploadMotorcycleImages(id, files); } catch (error) { imageError = error instanceof Error ? error.message : "Uma ou mais imagens falharam."; } }
             await refresh(); sessionStorage.removeItem("moreira-bike-draft"); setEdit(undefined);
             notify(imageError ? `Motocicleta cadastrada, mas uma ou mais imagens não puderam ser enviadas: ${imageError}` : "Motocicleta salva com sucesso.");
@@ -556,14 +557,15 @@ export function BikeForm({
   onCancel,
 }: {
   initial: BikeType | null;
-  onSave: (b: BikeType, files: File[]) => Promise<void>;
+  onSave: (b: BikeType, files: File[], removedImageIds: string[]) => Promise<void>;
   onCancel: () => void;
 }) {
   const { notify } = useStore();
   const draftKey = "moreira-bike-draft";
   const [newFiles, setNewFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
-  const [photos, setPhotos] = useState(initial?.photos || []);
+  const [photoItems, setPhotoItems] = useState<Array<{ src: string; id?: string; file?: File }>>(() => (initial?.photos || []).map((src, index) => ({ src, id: initial?.imageRecords?.[index]?.id })));
+  const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
   const [status, setStatus] = useState<Status>(initial?.status || "Disponível");
   const [featured, setFeatured] = useState(initial?.featured || false);
   const [isOffer, setIsOffer] = useState(initial?.isOffer || false);
@@ -583,7 +585,7 @@ export function BikeForm({
   useEffect(() => {
     if (!initial) sessionStorage.setItem(draftKey, JSON.stringify(watched));
   }, [initial, watched]);
-  useEffect(() => () => { photos.filter((photo) => photo.startsWith("blob:")).forEach((photo) => URL.revokeObjectURL(photo)); }, [photos]);
+  useEffect(() => () => { photoItems.filter((photo) => photo.src.startsWith("blob:")).forEach((photo) => URL.revokeObjectURL(photo.src)); }, [photoItems]);
   async function upload(files: FileList | null) {
     if (!files) return;
     const good = [...files];
@@ -593,13 +595,13 @@ export function BikeForm({
           !["image/jpeg", "image/png", "image/webp"].includes(f.type) ||
           f.size > 5 * 1024 * 1024,
       ) ||
-      photos.length + good.length > 8
+      photoItems.length + good.length > 8
     ) {
       notify("Use até 8 fotos JPEG, PNG ou WebP de até 5 MB cada.");
       return;
     }
     setNewFiles((p) => [...p, ...good]);
-    setPhotos((p) => [...p, ...good.map((file) => URL.createObjectURL(file))]);
+    setPhotoItems((p) => [...p, ...good.map((file) => ({ src: URL.createObjectURL(file), file }))]);
   }
   const fields: [keyof z.input<typeof bikeSchema>, string, string][] = [
     ["brand", "Marca", "text"],
@@ -637,7 +639,7 @@ export function BikeForm({
             status,
             featured,
             isOffer,
-          }, newFiles);
+          }, newFiles, removedImageIds);
           setSaving(false);
         })}
       >
@@ -727,12 +729,16 @@ export function BikeForm({
           />
         </label>
         <div className="photo-editor">
-          {photos.map((src, i) => (
+          {photoItems.map((photo, i) => (
             <div key={i}>
-              <img src={src} alt={`Foto ${i + 1}`} />
+              <img src={photo.src} alt={`Foto ${i + 1}`} />
               <button
                 type="button"
-                onClick={() => setPhotos((p) => p.filter((_, n) => n !== i))}
+                onClick={() => {
+                  if (photo.id) setRemovedImageIds((ids) => ids.includes(photo.id!) ? ids : [...ids, photo.id!]);
+                  if (!photo.id && photo.file) setNewFiles((files) => files.filter((file) => file !== photo.file));
+                  setPhotoItems((items) => items.filter((_, n) => n !== i));
+                }}
               >
                 Remover {i === 0 ? "principal" : i + 1}
               </button>

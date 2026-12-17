@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Link,
   NavLink,
@@ -28,6 +28,7 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import { useStore } from "./store";
+import { loadPublicMotorcycle, motorcycleIdFromSlug } from "./supabase-data";
 import { available, money, slug, whatsapp } from "./domain";
 import { Brand, WhatsApp, WhatsAppIcon, BikeCard, BikePhoto, Empty, instagramLabel } from "./ui";
 import { SimulationPanel } from "./Simulation";
@@ -466,10 +467,24 @@ export function Catalog() {
 export function Detail() {
   const { publicBikes } = useStore();
   const { slug: route } = useParams();
-  const b = publicBikes.find((b) => slug(b) === route && available(b));
+  const [bike, setBike] = useState<ReturnType<typeof useStore>["state"]["bikes"][number] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const id = motorcycleIdFromSlug(route);
+  // The detail state mirrors an asynchronous route-driven request.
+  useEffect(() => {
+    let active = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoading(true); setLoadError(""); setBike(null);
+    if (!id) { setLoading(false); return; }
+    void loadPublicMotorcycle(id).then((result) => { if (active) setBike(result && available(result) ? result : null); }).catch((error) => { if (active) setLoadError(error instanceof Error ? error.message : "Não foi possível carregar a motocicleta."); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [id]);
   const [photo, setPhoto] = useState(0);
   const [simulationOpen, setSimulationOpen] = useState(false);
-  if (!b)
+  if (loading) return <section className="section"><p role="status">Carregando motocicleta…</p></section>;
+  if (loadError) return <section className="section"><div className="empty"><h3>Não foi possível carregar a motocicleta</h3><p>{loadError}</p><Link to="/motos">Voltar às motocicletas</Link></div></section>;
+  if (!bike)
     return (
       <section className="section">
         <Empty title="Motocicleta não disponível">
@@ -485,18 +500,18 @@ export function Detail() {
       <div className="detail-grid">
         <div>
           <div className="detail-photo">
-            {b.photos.length ? (
+            {bike.photos.length ? (
               <img
-                src={b.imageVariants?.[photo]?.product || b.photos[photo] || b.photos[0]}
-                alt={`${b.brand} ${b.model}, foto ${photo + 1}`}
+                src={bike.imageVariants?.[photo]?.product || bike.photos[photo] || bike.photos[0]}
+                alt={`${bike.brand} ${bike.model}, foto ${photo + 1}`}
               />
             ) : (
-              <BikePhoto bike={b} />
+              <BikePhoto bike={bike} />
             )}
           </div>
-          {b.photos.length > 1 && (
+          {bike.photos.length > 1 && (
             <div className="thumbnails">
-              {b.photos.map((src, i) => (
+              {bike.photos.map((src, i) => (
                 <button
                   key={src}
                   onClick={() => setPhoto(i)}
@@ -514,20 +529,20 @@ export function Detail() {
         </div>
         <div>
           <span className="badge">
-            {b.condition} · {b.status}
+            {bike.condition} · {bike.status}
           </span>
           <h1>
-            {b.brand}
+            {bike.brand}
             <br />
-            {b.model}
+            {bike.model}
           </h1>
-          <p>{b.version}</p>
+          <p>{bike.version}</p>
           <div className="detail-price">
-            <strong>{money(b.price)}</strong>
+            <strong>{money(bike.price)}</strong>
             <span>Preço ilustrativo, sem oferta comercial.</span>
           </div>
           <WhatsApp
-            message={`Olá! Vi o exemplo ${b.brand} ${b.model} na versão de revisão (${window.location.href}) e gostaria de consultar o estoque real.`}
+            message={`🏍️ Olá! Tenho interesse na motocicleta ${bike.brand} ${bike.model} (${bike.year}).`}
           >
             Consultar disponibilidade real
           </WhatsApp>
@@ -539,12 +554,12 @@ export function Detail() {
             </button>
           <dl className="spec-grid">
             {[
-              ["Ano/modelo", `${b.manufacture}/${b.year}`],
-              ["Quilometragem", `${b.km.toLocaleString("pt-BR")} km`],
-              ["Cilindrada", `${b.cc} cc`],
-              ["Cor", b.color],
-              ["Combustível", b.fuel],
-              ["Condição", b.condition],
+              ["Ano/modelo", `${bike.manufacture}/${bike.year}`],
+              ["Quilometragem", `${bike.km.toLocaleString("pt-BR")} km`],
+              ["Cilindrada", `${bike.cc} cc`],
+              ["Cor", bike.color],
+              ["Combustível", bike.fuel],
+              ["Condição", bike.condition],
             ].map(([k, v]) => (
               <div key={k}>
                 <dt>{k}</dt>
@@ -556,9 +571,9 @@ export function Detail() {
       </div>
       <div className="description">
         <h2>Conheça os detalhes.</h2>
-        <p>{b.description}</p>
+        <p>{bike.description}</p>
         <ul>
-          {b.features
+          {bike.features
             .split(";")
             .filter(Boolean)
             .map((f) => (
@@ -569,13 +584,13 @@ export function Detail() {
       <h2>Outros caminhos para você.</h2>
       <div className="bike-grid">
         {publicBikes
-          .filter((x) => available(x) && x.id !== b.id)
+          .filter((x) => available(x) && x.id !== bike.id)
           .slice(0, 3)
           .map((b) => (
             <BikeCard key={b.id} bike={b} />
           ))}
       </div>
-      {simulationOpen && <SimulationPanel bike={b} onClose={() => setSimulationOpen(false)} />}
+      {simulationOpen && <SimulationPanel bike={bike} onClose={() => setSimulationOpen(false)} />}
     </section>
   );
 }

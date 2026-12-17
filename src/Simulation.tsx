@@ -9,7 +9,6 @@ import {
 } from "./simulation";
 import {
   money,
-  slug,
   uid,
   whatsapp,
   type Bike,
@@ -31,24 +30,23 @@ function resultText(
   bike: Bike,
   method: PaymentMethod,
   result: SimulationResult,
-  settings: ReturnType<typeof useStore>["state"]["settings"],
 ) {
   const lines = [
-    "MOREIRA MOTOS",
+    "🏍️ Olá! Tenho interesse nesta motocicleta.",
+    "",
+    "🔴 MOREIRA MOTOS",
     `${bike.brand} ${bike.model} (${bike.year})`,
     "",
-    `Valor do veículo: ${money(result.priceCents / 100)}`,
-    `Forma de pagamento: ${methodLabels[method]}`,
+    `💰 Valor: ${money(result.priceCents / 100)}`,
+    `💳 Forma de pagamento: ${methodLabels[method]}`,
   ];
-  if (result.entryCents > 0) lines.push(`Entrada: ${money(result.entryCents / 100)}`);
+  if (result.entryCents > 0) lines.push(`💵 Entrada: ${money(result.entryCents / 100)}`);
   const condition = installmentText(result);
-  if (condition) lines.push(`Condição: ${condition}`);
+  if (condition) lines.push(`📆 Condição: ${condition}`);
   lines.push(
-    `Valor total estimado: ${money(result.totalCents / 100)}`,
+    `💰 Total estimado: ${money(result.totalCents / 100)}`,
     "",
-    "*Valores sujeitos às condições comerciais vigentes e, quando aplicável, análise e aprovação de crédito.",
-    `Contato: ${settings.whatsapp}`,
-    `Instagram: ${settings.instagram || "não informado"}`,
+    "⚠️ Simulação sujeita à análise de crédito e às condições vigentes da instituição financeira.",
   );
   return lines.join("\n");
 }
@@ -146,7 +144,7 @@ export function SimulationPanel({
     }
   };
 
-  const proposal = result ? resultText(bike, method, result, state.settings) : "";
+  const proposal = result ? resultText(bike, method, result) : "";
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(proposal);
@@ -157,7 +155,7 @@ export function SimulationPanel({
     }
   };
   const target = result
-    ? `Olá! Gostaria de falar sobre a simulação da ${bike.brand} ${bike.model}.\n\n${proposal}\n\n${window.location.origin}/motos/${slug(bike)}`
+    ? proposal
     : "";
 
   return (

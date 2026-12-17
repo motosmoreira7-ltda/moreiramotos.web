@@ -19,7 +19,7 @@ type CatalogRow = {
   asking_price_cents: number; status: string; featured: boolean; is_offer: boolean;
   description: string; features: string; created_at: string;
 };
-type CatalogImageRow = { motorcycle_id: string; public_url: string | null; storage_path: string; thumbnail_url?: string | null; card_url?: string | null; product_url?: string | null; sort_order: number };
+type CatalogImageRow = { id?: string; motorcycle_id: string; public_url: string | null; storage_path: string; thumbnail_url?: string | null; card_url?: string | null; product_url?: string | null; sort_order: number; is_primary?: boolean };
 export type PublicCatalogQuery = {
   page?: number;
   pageSize?: number;
@@ -65,16 +65,33 @@ function bikeFromRow(row: MotorcycleRow, images: CatalogImageRow[] = []): Bike {
     km: row.kilometers, color: row.color, cc: row.engine_cc, fuel: row.fuel, condition: row.condition === "new" ? "Nova" : "Usada",
     price: Number(row.asking_price_cents) / 100, cost: Number(row.cost_cents ?? 0) / 100, status: statusFromDb[row.status] ?? "Indisponível",
     featured: Boolean(row.featured), isOffer: Boolean(row.is_offer), description: row.description, features: row.features,
-    photos: images.sort((a, b) => a.sort_order - b.sort_order).map((image) => image.product_url ?? image.public_url ?? image.storage_path),
-    imageVariants: images.map((image) => ({ thumbnail: image.thumbnail_url ?? image.public_url ?? image.storage_path, card: image.card_url ?? image.public_url ?? image.storage_path, product: image.product_url ?? image.public_url ?? image.storage_path })), created: row.created_at.slice(0, 10),
+    photos: images.sort((a, b) => a.sort_order - b.sort_order).map((image) => image.product_url ?? image.card_url ?? image.public_url ?? image.storage_path),
+    imageVariants: images.map((image) => ({ thumbnail: image.thumbnail_url ?? image.card_url ?? image.public_url ?? image.storage_path, card: image.card_url ?? image.public_url ?? image.storage_path, product: image.product_url ?? image.card_url ?? image.public_url ?? image.storage_path })), created: row.created_at.slice(0, 10),
+    imageRecords: images.filter((image): image is CatalogImageRow & { id: string } => Boolean(image.id)).map((image) => ({ id: image.id, storagePath: image.storage_path, sortOrder: image.sort_order, isPrimary: Boolean(image.is_primary) })),
   };
+}
+
+export function motorcycleIdFromSlug(value: string | undefined) {
+  const match = value?.match(/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+  return match?.[1] ?? null;
+}
+
+export async function loadPublicMotorcycle(motorcycleId: string): Promise<Bike | null> {
+  const client = requireSupabase();
+  const { data, error } = await client.from("motorcycle_catalog").select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, status, featured, is_offer, description, features, created_at").eq("id", motorcycleId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as CatalogRow;
+  const { data: images, error: imageError } = await client.from("motorcycle_catalog_images").select("motorcycle_id, public_url, storage_path, thumbnail_url, card_url, product_url, sort_order").eq("motorcycle_id", motorcycleId).order("sort_order");
+  const safeImages = imageError ? [] : (images ?? []) as CatalogImageRow[];
+  return bikeFromRow({ ...row, cost_cents: 0, deleted_at: null }, safeImages);
 }
 
 export async function loadInventory(): Promise<Bike[]> {
   const client = requireSupabase();
   const [{ data: motorcycles, error }, { data: images, error: imageError }] = await Promise.all([
     client.from("motorcycles").select("id, brand, model, version, manufacture_year, model_year, kilometers, color, engine_cc, fuel, condition, asking_price_cents, cost_cents, status, featured, is_offer, description, features, created_at, deleted_at").is("deleted_at", null).order("created_at", { ascending: false }),
-    client.from("motorcycle_images").select("motorcycle_id, public_url, storage_path, sort_order").order("sort_order"),
+    client.from("motorcycle_images").select("id, motorcycle_id, public_url, storage_path, sort_order, is_primary").order("sort_order"),
   ]);
   if (error) throw error;
   if (imageError) throw imageError;
@@ -168,6 +185,28 @@ export async function uploadMotorcycleImages(motorcycleId: string, files: File[]
   } catch (error) {
     if (uploaded.length) await client.storage.from("moreira-public").remove(uploaded);
     throw error;
+  }
+}
+
+export async function removeMotorcycleImages(motorcycleId: string, imageIds: string[]) {
+  if (!imageIds.length) return;
+  const client = requireSupabase();
+  const { data: images, error: readError } = await client.from("motorcycle_images").select("id, storage_path, motorcycle_id").eq("motorcycle_id", motorcycleId).in("id", imageIds);
+  if (readError) throw readError;
+  const rows = (images ?? []) as Array<{ id: string; storage_path: string; motorcycle_id: string }>;
+  if (!rows.length) return;
+  const { error: deleteError } = await client.from("motorcycle_images").delete().eq("motorcycle_id", motorcycleId).in("id", rows.map((row) => row.id));
+  if (deleteError) throw deleteError;
+  const paths = rows.flatMap((row) => [row.storage_path, `${row.storage_path}.webp/thumbnail.webp`, `${row.storage_path}.webp/card.webp`, `${row.storage_path}.webp/product.webp`]);
+  const { error: storageError } = await client.storage.from("moreira-public").remove(paths);
+  if (storageError) throw storageError;
+  const { data: remaining, error: remainingError } = await client.from("motorcycle_images").select("id").eq("motorcycle_id", motorcycleId).order("sort_order").limit(1);
+  if (remainingError) throw remainingError;
+  if (remaining?.[0]) {
+    const { error: resetError } = await client.from("motorcycle_images").update({ is_primary: false }).eq("motorcycle_id", motorcycleId);
+    if (resetError) throw resetError;
+    const { error: primaryError } = await client.from("motorcycle_images").update({ is_primary: true }).eq("id", remaining[0].id);
+    if (primaryError) throw primaryError;
   }
 }
 

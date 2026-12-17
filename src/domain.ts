@@ -27,6 +27,7 @@ export interface Bike {
   features: string;
   photos: string[];
   imageVariants?: { thumbnail: string; card: string; product: string }[];
+  imageRecords?: { id: string; storagePath: string; sortOrder: number; isPrimary: boolean }[];
   created: string;
 }
 export interface Deal {
