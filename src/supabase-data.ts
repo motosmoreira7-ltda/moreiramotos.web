@@ -104,6 +104,20 @@ export const salesSourceToDb: Record<string, "site" | "counter"> = { Site: "site
 export const salesSourceFromDb: Record<string, "Site" | "Balcão"> = { site: "Site", counter: "Balcão" };
 const saleStatusFromDb: Record<string, Sale["status"]> = { completed: "Concluída", cancelled: "Cancelada" };
 
+export function saleDraftPayload(sale: Sale, customerId: string, userId: string) {
+  const source = salesSourceToDb[sale.source];
+  const method = paymentMethodToDb[sale.method];
+  if (!source) throw new Error(`Origem de venda não suportada: ${sale.source}`);
+  if (!method) throw new Error(`Modalidade de pagamento não suportada: ${sale.method}`);
+  return { id: sale.id, motorcycle_id: sale.bikeId, customer_id: customerId, seller_id: sale.sellerId ?? userId, source, payment_method: method, amount_cents: Math.round(sale.amount * 100), confirmed: false, status: "draft" as const, created_by: userId };
+}
+
+export function salePaymentPayload(saleId: string, sale: Sale, userId: string) {
+  const method = paymentMethodToDb[sale.method];
+  if (!method) throw new Error(`Modalidade de pagamento não suportada: ${sale.method}`);
+  return { sale_id: saleId, method, amount_cents: Math.round(sale.amount * 100), confirmed: false, created_by: userId };
+}
+
 export async function loadSales(): Promise<Sale[]> {
   const { data, error } = await requireSupabase().from("sales").select("id, motorcycle_id, customer_id, seller_id, source, payment_method, amount_cents, confirmed, status, sale_date, cancellation_reason, customers(full_name), profiles:seller_id(display_name)").order("sale_date", { ascending: false });
   if (error) throw error;
@@ -123,19 +137,18 @@ export async function persistSale(sale: Sale, userId: string, trade?: Bike) {
   const customerResult = await client.from("customers").insert({ full_name: sale.customer, created_by: userId }).select("id").single();
   if (customerResult.error) throw customerResult.error;
   const customerId = String(customerResult.data.id);
-  const source = salesSourceToDb[sale.source];
-  if (!source) throw new Error(`Origem de venda não suportada: ${sale.source}`);
-  const saleResult = await client.from("sales").insert({ id: sale.id, motorcycle_id: sale.bikeId, customer_id: customerId, seller_id: sale.sellerId ?? userId, source, payment_method: paymentMethodToDb[sale.method] ?? "pix", amount_cents: Math.round(sale.amount * 100), confirmed: sale.confirmed, status: sale.status === "Cancelada" ? "cancelled" : "completed", sale_date: sale.date, created_by: userId }).select("id").single();
+  const saleResult = await client.from("sales").insert(saleDraftPayload(sale, customerId, userId)).select("id").single();
   if (saleResult.error) throw saleResult.error;
-  const { error: bikeError } = await client.from("motorcycles").update({ status: "sold" }).eq("id", sale.bikeId);
-  if (bikeError) throw bikeError;
-  const { error: movementError } = await client.from("inventory_movements").insert({ motorcycle_id: sale.bikeId, movement_type: "sale", from_status: "available", to_status: "sold", reference_type: "sale", reference_id: saleResult.data.id, created_by: userId });
-  if (movementError) throw movementError;
-  return { ...sale, id: String(saleResult.data.id), customerId };
+  const paymentResult = await client.from("sale_payments").insert(salePaymentPayload(saleResult.data.id, sale, userId)).select("id").single();
+  if (paymentResult.error) throw paymentResult.error;
+  const { data: confirmedSale, error: confirmError } = await client.rpc("confirm_sale", { target_sale_id: saleResult.data.id });
+  if (confirmError) throw confirmError;
+  if (!confirmedSale) throw new Error("A venda não foi confirmada pelo servidor.");
+  return { ...sale, id: String(saleResult.data.id), customerId, confirmed: true, status: "Concluída" as const };
 }
 
 export async function confirmPersistedSale(saleId: string) {
-  const { error } = await requireSupabase().from("sales").update({ confirmed: true }).eq("id", saleId);
+  const { error } = await requireSupabase().rpc("confirm_sale", { target_sale_id: saleId });
   if (error) throw error;
 }
 

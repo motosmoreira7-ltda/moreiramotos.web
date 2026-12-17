@@ -41,7 +41,6 @@ import {
   metrics,
   uid,
   today,
-  completeSale,
   reverseSale,
   type Bike as BikeType,
   type Sale,
@@ -859,7 +858,7 @@ export function Deals() {
 }
 */
 export function Sales() {
-  const { state, change, role, notify } = useStore();
+  const { state, change, role, notify, refreshAdminInventory } = useStore();
   const { user } = useAuth();
   const [create, setCreate] = useState(false);
   const [trade, setTrade] = useState(false);
@@ -916,8 +915,9 @@ export function Sales() {
     };
     try {
       if (!user?.id) throw new Error("Sessão comercial não disponível.");
-      const persistedSale = await persistSale(sale, user.id, incoming);
-      change("Venda registrada", (s) => completeSale(s, { ...persistedSale, id: persistedSale.id }, incoming));
+      await persistSale(sale, user.id, incoming);
+      await refreshAdminInventory();
+      notify("Venda registrada e confirmada.");
       setCreate(false);
       setTrade(false);
       setSaleBikeId("");

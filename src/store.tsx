@@ -20,6 +20,7 @@ interface Context {
   settingsStatus: "not-loaded" | "loading" | "loaded" | "error";
   paymentSettingsStatus: "not-loaded" | "loading" | "loaded" | "error";
   refreshPaymentSettings: () => Promise<void>;
+  refreshAdminInventory: () => Promise<void>;
   refreshPublic: (query?: PublicCatalogQuery) => Promise<void>;
 }
 const Store = createContext<Context>(null!);
@@ -193,6 +194,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         settingsStatus,
         paymentSettingsStatus,
         refreshPaymentSettings,
+        refreshAdminInventory,
         refreshPublic,
       }}
     >
