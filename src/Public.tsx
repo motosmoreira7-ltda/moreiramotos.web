@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { useStore } from "./store";
 import { loadPublicMotorcycle, motorcycleIdFromSlug } from "./supabase-data";
-import { available, money, slug, whatsapp } from "./domain";
+import { available, money, slug, tradeEvaluationMessage, whatsapp } from "./domain";
 import { Brand, WhatsApp, WhatsAppIcon, BikeCard, BikePhoto, Empty, instagramLabel } from "./ui";
 import { SimulationPanel } from "./Simulation";
 import { MarkdownContent } from "./markdown";
@@ -639,9 +639,7 @@ export function Trade() {
         onSubmit={(e) => {
           e.preventDefault();
           window.open(
-            whatsapp(
-              `Olá! Gostaria de avaliar minha moto para troca.\nModelo: ${values.model}\nAno: ${values.year}\nQuilometragem: ${values.km}\nDescrição: ${values.description}`,
-            ),
+            whatsapp(tradeEvaluationMessage(values)),
             "_blank",
             "noopener,noreferrer",
           );
