@@ -57,6 +57,8 @@ export interface Sale {
   reason?: string;
   sellerId?: string;
   customerId?: string;
+  /** Populated only after the coordinated Supabase snapshot migration. */
+  costSnapshotCents?: number;
 }
 export interface Member {
   id: string;
@@ -197,6 +199,25 @@ export function metrics(sales: Sale[]) {
     count: valid.length,
     ticket: valid.length ? revenue / valid.length : 0,
   };
+}
+
+export function grossProfitMetrics(sales: Sale[]) {
+  const valid = sales.filter((s) => s.confirmed && s.status === "Concluída");
+  const priced = valid.filter((s) => Number.isInteger(s.costSnapshotCents) && (s.costSnapshotCents ?? 0) >= 0);
+  const grossProfit = priced.length ? priced.reduce((v, s) => v + (Math.round(s.amount * 100) - (s.costSnapshotCents ?? 0)) / 100, 0) : null;
+  const revenue = valid.reduce((v, s) => v + s.amount, 0);
+  return { grossProfit, grossMargin: grossProfit !== null && revenue > 0 ? (grossProfit / revenue) * 100 : null };
+}
+
+export function grossProfitCents(sale: Sale) {
+  if (!sale.confirmed || sale.status !== "Concluída" || !Number.isInteger(sale.costSnapshotCents) || (sale.costSnapshotCents ?? 0) < 0) return null;
+  return Math.round(sale.amount * 100) - (sale.costSnapshotCents ?? 0);
+}
+
+export function grossMarginPercent(sale: Sale) {
+  const profit = grossProfitCents(sale);
+  const amount = Math.round(sale.amount * 100);
+  return profit === null || amount <= 0 ? null : (profit / amount) * 100;
 }
 export function completeSale(state: State, sale: Sale, trade?: Bike): State {
   const b = state.bikes.find((b) => b.id === sale.bikeId);

@@ -6,6 +6,9 @@ import {
   completeSale,
   reverseSale,
   metrics,
+  grossMarginPercent,
+  grossProfitCents,
+  grossProfitMetrics,
   reportSales,
   whatsapp,
   OFFICIAL_WHATSAPP_NUMBER,
@@ -25,6 +28,16 @@ const sale: Sale = {
   tradeValue: 0,
 };
 describe("Regras comerciais de revisão", () => {
+  it("calcula lucro bruto e margem a partir do custo snapshot", () => {
+    const priced = { ...sale, amount: 30000, costSnapshotCents: 2200000 };
+    expect(grossProfitCents(priced)).toBe(800000);
+    expect(grossMarginPercent(priced)).toBeCloseTo(26.6667, 3);
+    expect(metrics([priced]).revenue).toBe(30000);
+  });
+  it("não inventa lucro quando não existe snapshot ou quando a venda foi cancelada", () => {
+    expect(grossProfitCents(sale)).toBeNull();
+    expect(grossProfitMetrics([{ ...sale, status: "Cancelada", costSnapshotCents: 100000 }]).grossProfit).toBeNull();
+  });
   it("centraliza o número oficial e preserva mensagens codificadas", () => {
     expect(OFFICIAL_WHATSAPP_NUMBER).toBe("5588981518594");
     expect(whatsapp("Olá, Moreira Motos!\nTenho interesse.")).toBe(

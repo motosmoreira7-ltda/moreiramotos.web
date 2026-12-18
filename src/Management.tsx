@@ -14,7 +14,7 @@ import { useAuth } from "./auth";
 import { loadPaymentSettings, removePublicFile, saveCompanySettings, savePaymentSettings, uploadCompanyLogo, validateCompanyLogo } from "./supabase-data";
 import { PageTitle, Empty } from "./ui";
 import { OwnerOnly, Metric, methods } from "./Admin";
-import { day, metrics, money, reportSales, today, type PaymentMethod, type PaymentSettings } from "./domain";
+import { day, grossMarginPercent, grossProfitCents, grossProfitMetrics, metrics, money, reportSales, today, type PaymentMethod, type PaymentSettings } from "./domain";
 import { validatePaymentSettings } from "./simulation";
 import { SimulationPanel } from "./Simulation";
 import { MarkdownContent } from "./markdown";
@@ -169,6 +169,11 @@ export function Reports() {
           label="Canceladas"
           value={String(sales.filter((s) => s.status === "Cancelada").length)}
         />
+        <Metric
+          label="Lucro bruto"
+          value={grossProfitMetrics(sales).grossProfit === null ? "—" : money(grossProfitMetrics(sales).grossProfit!)}
+          help={grossProfitMetrics(sales).grossMargin === null ? "Sem custo histórico disponível" : `Margem bruta: ${grossProfitMetrics(sales).grossMargin!.toFixed(2)}%`}
+        />
       </div>
       <div className="panel">
         <h2>Vendas no período</h2>
@@ -184,6 +189,8 @@ export function Reports() {
                     <th>Origem</th>
                     <th>Pagamento</th>
                     <th>Valor</th>
+                    <th>Lucro bruto</th>
+                    <th>Margem</th>
                     <th>Situação</th>
                   </tr>
                 </thead>
@@ -196,6 +203,8 @@ export function Reports() {
                       <td>{s.source}</td>
                       <td>{s.method}</td>
                       <td>{money(s.amount)}</td>
+                      <td>{grossProfitCents(s) === null ? "—" : money(grossProfitCents(s)! / 100)}</td>
+                      <td>{grossMarginPercent(s) === null ? "—" : `${grossMarginPercent(s)!.toFixed(2)}%`}</td>
                       <td>{s.status} / {s.confirmed ? "Confirmado" : "Pendente"}</td>
                     </tr>
                   ))}
@@ -211,6 +220,8 @@ export function Reports() {
                   <div><span>Origem</span><strong>{s.source}</strong></div>
                   <div><span>Pagamento</span><strong>{s.method}</strong></div>
                   <div><span>Valor</span><strong>{money(s.amount)}</strong></div>
+                  <div><span>Lucro bruto</span><strong>{grossProfitCents(s) === null ? "—" : money(grossProfitCents(s)! / 100)}</strong></div>
+                  <div><span>Margem</span><strong>{grossMarginPercent(s) === null ? "—" : `${grossMarginPercent(s)!.toFixed(2)}%`}</strong></div>
                   <div><span>Situação</span><strong>{s.status} / {s.confirmed ? "Confirmado" : "Pendente"}</strong></div>
                 </article>
               ))}

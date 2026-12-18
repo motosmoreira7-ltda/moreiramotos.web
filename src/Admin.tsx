@@ -39,6 +39,7 @@ import {
   day,
   money,
   metrics,
+  grossProfitMetrics,
   uid,
   today,
   type Bike as BikeType,
@@ -251,6 +252,11 @@ export function Dashboard() {
               ? "—"
               : String(state.bikes.filter((b) => b.status === "Disponível").length)}
           help="Unidades no catálogo atual"
+        />
+        <Metric
+          label="Lucro bruto"
+          value={grossProfitMetrics(state.sales).grossProfit === null ? "—" : money(grossProfitMetrics(state.sales).grossProfit!)}
+          help={grossProfitMetrics(state.sales).grossMargin === null ? "Aguardando custo histórico da venda" : `Margem bruta: ${grossProfitMetrics(state.sales).grossMargin!.toFixed(2)}%`}
         />
       </div>
       <div className="dashboard-grid">
