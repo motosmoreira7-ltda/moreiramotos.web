@@ -8,6 +8,14 @@ const line: [number, number, number] = [220, 220, 220];
 const paymentLabel = (method: string) => ({ pix: "Pix", cash: "Dinheiro", card: "Cartão de crédito", financing: "Financiamento", mixed: "Pagamento misto" } as Record<string, string>)[method] || method;
 const filterLabel = (key: string) => ({ seller: "Vendedor", source: "Origem", method: "Pagamento", status: "Status" } as Record<string, string>)[key] || key;
 const shortDate = (value: string) => { const formatted = day(value); const parts = formatted.split("/"); return parts.length === 3 ? `${parts[0]}/${parts[1]}/${parts[2].slice(-2)}` : formatted; };
+const officialPdfLogo = "/images/Logo%20App%20-%20Capa.png";
+
+const loadOfficialPdfLogo = async () => {
+  const img = new Image();
+  img.src = officialPdfLogo;
+  await img.decode();
+  return img;
+};
 
 export async function buildReport(state: State, sales: Sale[], filters: Record<string, string>) {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
@@ -19,7 +27,7 @@ export async function buildReport(state: State, sales: Sale[], filters: Record<s
   doc.setFillColor(255, 255, 255); doc.rect(0, 0, pageWidth, pageHeight, "F");
   doc.setTextColor(...ink); doc.setFont("helvetica", "bold"); doc.setFontSize(17); doc.text("Relatório comercial", left, 18);
   doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...muted); doc.text(`Período: ${day(filters.start)} — ${day(filters.end)}`, left, 27); doc.text(`Emitido em: ${issued}`, left, 34);
-  if (state.settings.logo) { const img = new Image(); img.src = state.settings.logo; await img.decode(); const ratio = img.naturalWidth / img.naturalHeight; const width = Math.min(29, 25 * ratio); const height = Math.min(23, 29 / ratio); doc.addImage(img, "PNG", right - 34 + (34 - width) / 2, 7 + (24 - height) / 2, width, height); }
+  const img = await loadOfficialPdfLogo(); const ratio = img.naturalWidth / img.naturalHeight; const width = Math.min(29, 25 * ratio); const height = Math.min(23, 29 / ratio); doc.addImage(img, "PNG", right - 34 + (34 - width) / 2, 7 + (24 - height) / 2, width, height);
   doc.setDrawColor(...ink); doc.setLineWidth(0.35); doc.line(left, 42, right, 42);
 
   doc.setTextColor(...ink); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text("FILTROS APLICADOS", left, 54);
