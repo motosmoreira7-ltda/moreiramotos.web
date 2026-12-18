@@ -314,3 +314,32 @@ export const OFFICIAL_WHATSAPP_NUMBER = "5588981518594";
 export function whatsapp(message: string) {
   return `https://wa.me/${OFFICIAL_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
+
+export function tradeEvaluationMessage(values: {
+  model: string;
+  year: string;
+  km: string;
+  description: string;
+}) {
+  const kilometers = Number(values.km).toLocaleString("pt-BR");
+  return [
+    "🏍️ *MOREIRA MOTOS*",
+    "🔄 *SOLICITAÇÃO DE AVALIAÇÃO PARA TROCA*",
+    "",
+    "Olá! Gostaria de solicitar uma avaliação para troca da minha motocicleta.",
+    "",
+    "━━━━━━━━━━━━━━━━━━━━",
+    "📋 *DADOS DA MOTOCICLETA*",
+    `🏍️ *Modelo:* ${values.model}`,
+    `📅 *Ano:* ${values.year}`,
+    `🛣️ *Quilometragem:* ${kilometers} km`,
+    "",
+    "━━━━━━━━━━━━━━━━━━━━",
+    "📝 *DESCRIÇÃO E CONSERVAÇÃO*",
+    values.description || "Não informado.",
+    "",
+    "A equipe Moreira Motos entrará em contato para avaliar sua moto e orientar sobre as possibilidades de troca.",
+    "",
+    "*Moreira Motos — Nosso sucesso é acelerar o seu sonho.*",
+  ].join("\n");
+}
