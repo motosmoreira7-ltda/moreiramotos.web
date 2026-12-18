@@ -197,6 +197,28 @@ tbody tr:hover { background: #202020; }
   .report-sales-table { display: none; }
   .report-sales-mobile { display: block; }
 }
+
+.markdown-editor-field { display: grid; gap: 8px; }
+.markdown-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; background: var(--secondary); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.markdown-toolbar button { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 7px 9px; color: var(--foreground); background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.markdown-toolbar button:hover, .markdown-toolbar button.active { color: white; background: var(--brand-action); }
+.markdown-mode-toggle { display: inline-flex; gap: 4px; margin-left: auto; padding-left: 8px; border-left: 1px solid var(--border); }
+.markdown-editor-field textarea { width: 100%; min-height: 190px; border-radius: var(--radius-control); }
+.markdown-preview { min-height: 190px; padding: 16px; overflow-wrap: anywhere; background: var(--secondary); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.markdown-content h1, .markdown-content h2, .markdown-content h3, .markdown-content h4, .markdown-content h5, .markdown-content h6 { margin: 0 0 12px; line-height: 1.15; }
+.markdown-content h1 { font-size: clamp(28px, 4vw, 44px); }
+.markdown-content h2 { font-size: clamp(24px, 3vw, 34px); }
+.markdown-content h3 { font-size: clamp(20px, 2.5vw, 28px); }
+.markdown-content p { margin: 0 0 16px; line-height: 1.7; }
+.markdown-content ul, .markdown-content ol { margin: 0 0 16px; padding-left: 24px; line-height: 1.7; }
+.markdown-content a { color: var(--brand-action); text-decoration: underline; }
+.about-markdown { max-width: 72ch; }
+.about-markdown p:last-child { margin-bottom: 0; }
+@media (max-width: 600px) {
+  .markdown-toolbar { align-items: stretch; }
+  .markdown-mode-toggle { width: 100%; margin: 2px 0 0; padding: 6px 0 0; border-top: 1px solid var(--border); border-left: 0; }
+  .markdown-mode-toggle button { flex: 1; }
+}
 @media (max-width: 600px) {
   .metrics { grid-template-columns: 1fr; }
   .metric { min-width: 0; }

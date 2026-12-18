@@ -32,6 +32,7 @@ import { loadPublicMotorcycle, motorcycleIdFromSlug } from "./supabase-data";
 import { available, money, slug, whatsapp } from "./domain";
 import { Brand, WhatsApp, WhatsAppIcon, BikeCard, BikePhoto, Empty, instagramLabel } from "./ui";
 import { SimulationPanel } from "./Simulation";
+import { MarkdownContent } from "./markdown";
 export function selectHomeBikes<T extends { id: string; featured: boolean }>(bikes: T[], limit = 3) {
   return [...bikes.filter((bike) => bike.featured), ...bikes.filter((bike) => !bike.featured)]
     .filter((bike, index, all) => all.findIndex((item) => item.id === bike.id) === index)
@@ -281,7 +282,7 @@ export function Home() {
             <br />
             Escolher o próximo capítulo.
           </h2>
-          <p>{state.settings.about}</p>
+          <MarkdownContent source={state.settings.about} className="about-markdown" />
           <Link to="/sobre" className="text-link">
             Conheça a Moreira Motos <ArrowUpRight size={20} />
           </Link>
@@ -709,7 +710,7 @@ export function About() {
         <br />
         Sua próxima história.
       </h1>
-      <p className="lead">{state.settings.about}</p>
+      <MarkdownContent source={state.settings.about} className="lead about-markdown" />
       <div className="info-block">
         <h2>Venha conversar com a gente.</h2>
         <p>

@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useEffect, useState, type ReactNode } from "react";
-import { Banknote, ChevronDown, CreditCard, Download, Landmark, Percent, WalletCards } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Banknote, Bold, ChevronDown, CreditCard, Download, Heading2, Heading3, Italic, Landmark, Link as LinkIcon, List, ListOrdered, Percent, WalletCards } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -17,6 +17,7 @@ import { OwnerOnly, Metric, methods } from "./Admin";
 import { day, metrics, money, reportSales, today, type PaymentMethod, type PaymentSettings } from "./domain";
 import { validatePaymentSettings } from "./simulation";
 import { SimulationPanel } from "./Simulation";
+import { MarkdownContent } from "./markdown";
 import { COMPANY_SETTINGS_DRAFT_KEY, hasCompanySettingsChanges, hasDraft, mergeCompanySettingsDraft } from "./drafts";
 const buildReport: typeof import("./report").buildReport = (...args) =>
   import("./report").then((m) => m.buildReport(...args));
@@ -345,6 +346,8 @@ export function Configuration() {
   });
   const [dirty, setDirty] = useState(() => hasDraft(sessionStorage.getItem(draftKey)));
   const [saving, setSaving] = useState(false);
+  const aboutRef = useRef<HTMLTextAreaElement>(null);
+  const [aboutMode, setAboutMode] = useState<"write" | "preview">("write");
   const hasChanges = hasCompanySettingsChanges(form, state.settings, Boolean(logoFile));
   // Sync remote settings into the clean form; never overwrite an active draft.
   useEffect(() => {
@@ -357,6 +360,19 @@ export function Configuration() {
   function updateField<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     const next = { ...form, [key]: value };
     setForm(next); setDirty(true); sessionStorage.setItem(draftKey, JSON.stringify(next));
+  }
+  function formatAbout(kind: "bold" | "italic" | "h2" | "h3" | "ul" | "ol" | "link") {
+    const textarea = aboutRef.current;
+    if (!textarea) return;
+    const start = textarea.selectionStart; const end = textarea.selectionEnd;
+    const selected = form.about.slice(start, end);
+    const values = { bold: ["**", "**", "texto em negrito"], italic: ["*", "*", "texto em itálico"], h2: ["## ", "", "Título"], h3: ["### ", "", "Subtítulo"], link: ["[", "](https://)", "texto do link"] } as const;
+    let replacement = ""; let cursor = 0;
+    if (kind === "ul" || kind === "ol") {
+      const lines = (selected || "Item").split("\n"); replacement = lines.map((line, i) => `${kind === "ul" ? "-" : `${i + 1}.`} ${line}`).join("\n"); cursor = replacement.length;
+    } else { const [before, after, fallback] = values[kind]; const text = selected || fallback; replacement = `${before}${text}${after}`; cursor = replacement.length; if (!selected && kind === "link") cursor = before.length + text.length + 2; }
+    const next = form.about.slice(0, start) + replacement + form.about.slice(end); updateField("about", next);
+    requestAnimationFrame(() => { textarea.focus(); textarea.setSelectionRange(start + cursor, start + cursor); });
   }
   function discardDraft() {
     sessionStorage.removeItem(draftKey); setForm(state.settings); setDirty(false);
@@ -470,10 +486,20 @@ export function Configuration() {
             placeholder="A informar pelo gestor"
           />
         </label>
-        <label>
-          Texto institucional
-          <textarea name="about" value={form.about} onChange={(e) => updateField("about", e.target.value)} />
-        </label>
+        <div className="markdown-editor-field">
+          <label htmlFor="company-about">Texto institucional</label>
+          <div className="markdown-toolbar" role="toolbar" aria-label="Formatação Markdown">
+            <button type="button" title="Negrito" aria-label="Negrito" onClick={() => formatAbout("bold")}><Bold size={16} /></button>
+            <button type="button" title="Itálico" aria-label="Itálico" onClick={() => formatAbout("italic")}><Italic size={16} /></button>
+            <button type="button" title="Título" aria-label="Título" onClick={() => formatAbout("h2")}><Heading2 size={16} /></button>
+            <button type="button" title="Subtítulo" aria-label="Subtítulo" onClick={() => formatAbout("h3")}><Heading3 size={16} /></button>
+            <button type="button" title="Lista com marcadores" aria-label="Lista com marcadores" onClick={() => formatAbout("ul")}><List size={16} /></button>
+            <button type="button" title="Lista numerada" aria-label="Lista numerada" onClick={() => formatAbout("ol")}><ListOrdered size={16} /></button>
+            <button type="button" title="Link" aria-label="Link" onClick={() => formatAbout("link")}><LinkIcon size={16} /></button>
+            <span className="markdown-mode-toggle"><button type="button" className={aboutMode === "write" ? "active" : ""} onClick={() => setAboutMode("write")}>Escrever</button><button type="button" className={aboutMode === "preview" ? "active" : ""} onClick={() => setAboutMode("preview")}>Visualizar</button></span>
+          </div>
+          {aboutMode === "write" ? <textarea id="company-about" ref={aboutRef} name="about" value={form.about} onChange={(e) => updateField("about", e.target.value)} /> : <MarkdownContent source={form.about} className="markdown-preview" />}
+        </div>
         <div className="actions">
           <button className="button" disabled={saving || !hasChanges}>{saving ? "Salvando…" : "Salvar configurações"}</button>
           {dirty && <button type="button" className="button outline" onClick={discardDraft}>Descartar alterações</button>}
