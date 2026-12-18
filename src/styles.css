@@ -294,7 +294,7 @@ textarea {
   margin-bottom: 25px;
 }
 .hero h1 em {
-  color: #e43d43;
+  color: var(--red);
   font-style: normal;
 }
 .hero p {
