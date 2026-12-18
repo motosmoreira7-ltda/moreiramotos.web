@@ -52,8 +52,16 @@ describe("Regras comerciais de revisão", () => {
     expect(message).toContain("🔄 *SOLICITAÇÃO DE AVALIAÇÃO PARA TROCA*");
     expect(message).toContain("🛣️ *Quilometragem:* 12.345 km");
     expect(message).toContain(description);
-    expect(message).toContain("*Moreira Motos — Nosso sucesso é acelerar o seu sonho.*");
+    expect(message).not.toContain("A equipe Moreira Motos entrará em contato");
+    expect(message).not.toContain("Nosso sucesso é acelerar o seu sonho");
     expect(decodeURIComponent(whatsapp(message))).toContain(description);
+  });
+  it("não duplica a unidade da quilometragem e preserva quebras da descrição", () => {
+    const message = tradeEvaluationMessage({ model: "Biz 125", year: "2025", km: "12000 km", description: "Primeira linha.\nSegunda linha & revisão feita." });
+    expect(message).toContain("🛣️ *Quilometragem:* 12.000 km");
+    expect(message).not.toContain("12.000 km km");
+    expect(message).toContain("Primeira linha.\nSegunda linha & revisão feita.");
+    expect(message.endsWith("Segunda linha & revisão feita.")).toBe(true);
   });
   it("publica apenas unidades disponíveis", () => {
     const b = initialState().bikes[0];
