@@ -27,7 +27,7 @@ export async function buildReport(state: State, sales: Sale[], filters: Record<s
   doc.setFillColor(255, 255, 255); doc.rect(0, 0, pageWidth, pageHeight, "F");
   doc.setTextColor(...ink); doc.setFont("helvetica", "bold"); doc.setFontSize(17); doc.text("Relatório comercial", left, 18);
   doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...muted); doc.text(`Período: ${day(filters.start)} — ${day(filters.end)}`, left, 27); doc.text(`Emitido em: ${issued}`, left, 34);
-  const img = await loadOfficialPdfLogo(); const ratio = img.naturalWidth / img.naturalHeight; const width = Math.min(29, 25 * ratio); const height = Math.min(23, 29 / ratio); doc.addImage(img, "PNG", right - 34 + (34 - width) / 2, 7 + (24 - height) / 2, width, height);
+  const img = await loadOfficialPdfLogo(); const ratio = img.naturalWidth / img.naturalHeight; const logoAreaWidth = 48; const logoAreaHeight = 30; const width = Math.min(46, logoAreaHeight * ratio); const height = Math.min(29, 46 / ratio); doc.addImage(img, "PNG", right - logoAreaWidth + (logoAreaWidth - width) / 2, 4 + (logoAreaHeight - height) / 2, width, height);
   doc.setDrawColor(...ink); doc.setLineWidth(0.35); doc.line(left, 42, right, 42);
 
   doc.setTextColor(...ink); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text("FILTROS APLICADOS", left, 54);
