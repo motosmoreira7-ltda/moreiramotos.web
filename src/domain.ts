@@ -321,12 +321,13 @@ export function tradeEvaluationMessage(values: {
   km: string;
   description: string;
 }) {
-  const kilometers = Number(values.km).toLocaleString("pt-BR");
+  const kilometersValue = values.km.replace(/\s*km\s*$/i, "").trim();
+  const kilometers = Number(kilometersValue).toLocaleString("pt-BR");
   return [
     "🏍️ *MOREIRA MOTOS*",
     "🔄 *SOLICITAÇÃO DE AVALIAÇÃO PARA TROCA*",
     "",
-    "Olá! Gostaria de solicitar uma avaliação para troca da minha motocicleta.",
+    "Olá! Gostaria de solicitar uma avaliação da minha motocicleta para uma possível troca.",
     "",
     "━━━━━━━━━━━━━━━━━━━━",
     "📋 *DADOS DA MOTOCICLETA*",
@@ -336,10 +337,6 @@ export function tradeEvaluationMessage(values: {
     "",
     "━━━━━━━━━━━━━━━━━━━━",
     "📝 *DESCRIÇÃO E CONSERVAÇÃO*",
-    values.description || "Não informado.",
-    "",
-    "A equipe Moreira Motos entrará em contato para avaliar sua moto e orientar sobre as possibilidades de troca.",
-    "",
-    "*Moreira Motos — Nosso sucesso é acelerar o seu sonho.*",
+    values.description,
   ].join("\n");
 }
