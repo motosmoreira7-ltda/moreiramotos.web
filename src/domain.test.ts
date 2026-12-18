@@ -12,6 +12,7 @@ import {
   reportSales,
   whatsapp,
   OFFICIAL_WHATSAPP_NUMBER,
+  tradeEvaluationMessage,
   type Sale,
 } from "./domain";
 const sale: Sale = {
@@ -43,6 +44,16 @@ describe("Regras comerciais de revisão", () => {
     expect(whatsapp("Olá, Moreira Motos!\nTenho interesse.")).toBe(
       "https://wa.me/5588981518594?text=Ol%C3%A1%2C%20Moreira%20Motos!%0ATenho%20interesse.",
     );
+  });
+  it("monta a mensagem profissional de avaliação de troca", () => {
+    const description = "Único dono; revisão feita em 2025 & acessórios inclusos.";
+    const message = tradeEvaluationMessage({ model: "Honda CG 160 Fan", year: "2024", km: "12345", description });
+    expect(message).toContain("🏍️ *MOREIRA MOTOS*");
+    expect(message).toContain("🔄 *SOLICITAÇÃO DE AVALIAÇÃO PARA TROCA*");
+    expect(message).toContain("🛣️ *Quilometragem:* 12.345 km");
+    expect(message).toContain(description);
+    expect(message).toContain("*Moreira Motos — Nosso sucesso é acelerar o seu sonho.*");
+    expect(decodeURIComponent(whatsapp(message))).toContain(description);
   });
   it("publica apenas unidades disponíveis", () => {
     const b = initialState().bikes[0];
