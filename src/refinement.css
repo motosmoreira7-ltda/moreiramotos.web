@@ -199,19 +199,26 @@ tbody tr:hover { background: #202020; }
 }
 
 .markdown-editor-field { display: grid; gap: 8px; }
-.markdown-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; background: var(--secondary); border: 1px solid var(--border); border-radius: var(--radius-control); }
-.markdown-toolbar button { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 7px 9px; color: var(--foreground); background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
-.markdown-toolbar button:hover, .markdown-toolbar button.active { color: white; background: var(--brand-action); }
+.markdown-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.markdown-toolbar button { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 7px 9px; color: var(--secondary); background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.markdown-toolbar button:hover { color: var(--foreground); background: #292929; }
+.markdown-toolbar button:focus-visible, .markdown-mode-toggle button:focus-visible { outline: 2px solid var(--brand-action); outline-offset: 2px; }
 .markdown-mode-toggle { display: inline-flex; gap: 4px; margin-left: auto; padding-left: 8px; border-left: 1px solid var(--border); }
-.markdown-editor-field textarea { width: 100%; min-height: 190px; border-radius: var(--radius-control); }
-.markdown-preview { min-height: 190px; padding: 16px; overflow-wrap: anywhere; background: var(--secondary); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.markdown-mode-toggle button { color: var(--secondary); background: transparent; border: 1px solid transparent; border-radius: var(--radius-control); }
+.markdown-mode-toggle button.active { color: #fff; background: var(--brand-action); border-color: var(--brand-action); }
+.markdown-editor-field textarea { width: 100%; min-height: 190px; color: var(--foreground); caret-color: var(--brand-action); background: var(--control); border-color: var(--border); border-radius: var(--radius-control); }
+.markdown-editor-field textarea::selection { color: #fff; background: var(--brand-action); }
+.markdown-preview { min-height: 190px; padding: 16px; overflow-wrap: anywhere; color: var(--foreground); background: var(--control); border: 1px solid var(--border); border-radius: var(--radius-control); }
 .markdown-content h1, .markdown-content h2, .markdown-content h3, .markdown-content h4, .markdown-content h5, .markdown-content h6 { margin: 0 0 12px; line-height: 1.15; }
 .markdown-content h1 { font-size: clamp(28px, 4vw, 44px); }
 .markdown-content h2 { font-size: clamp(24px, 3vw, 34px); }
 .markdown-content h3 { font-size: clamp(20px, 2.5vw, 28px); }
 .markdown-content p { margin: 0 0 16px; line-height: 1.7; }
 .markdown-content ul, .markdown-content ol { margin: 0 0 16px; padding-left: 24px; line-height: 1.7; }
-.markdown-content a { color: var(--brand-action); text-decoration: underline; }
+.markdown-content strong { color: #fff; }
+.markdown-content em { color: #e8e8e8; }
+.markdown-content a { color: #ff8b8f; text-decoration: underline; text-decoration-color: var(--brand-action); text-underline-offset: 3px; }
+.markdown-content a:hover, .markdown-content a:focus-visible { color: #fff; }
 .about-markdown { max-width: 72ch; }
 .about-markdown p:last-child { margin-bottom: 0; }
 @media (max-width: 600px) {
