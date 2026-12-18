@@ -166,6 +166,8 @@ tbody tr:hover { background: #202020; }
 .report-sale-card span { color: var(--secondary); flex: 0 0 auto; }
 .report-sale-card strong { min-width: 0; text-align: right; overflow-wrap: anywhere; }
 .dashboard-grid > .panel { min-width: 0; }
+.dashboard-grid { align-items: start; }
+.chart { height: clamp(220px, 26vw, 280px); margin: 16px 0 4px; }
 .motorcycle-search { position: relative; width: 100%; }
 .motorcycle-search-control { position: relative; }
 .motorcycle-search-control > input { padding-right: 42px; }
@@ -196,6 +198,7 @@ tbody tr:hover { background: #202020; }
   .detail-photo > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
   .report-sales-table { display: none; }
   .report-sales-mobile { display: block; }
+  .chart { height: clamp(210px, 58vw, 250px); margin-bottom: 0; }
 }
 
 .markdown-editor-field { display: grid; gap: 8px; }
