@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Sale } from "./domain";
-import { saleDraftPayload, salePaymentPayload } from "./supabase-data";
+import { saleDraftPayload, salePaymentPayload, saleFromRow } from "./supabase-data";
 
 const sale: Sale = {
   id: "sale-1", bikeId: "bike-1", customer: "Cliente", seller: "Vendedor", sellerId: "seller-1",
@@ -8,6 +8,11 @@ const sale: Sale = {
 };
 
 describe("persistência transacional de venda", () => {
+  it("mapeia o snapshot de custo e preserva null", () => {
+    const base = { id: "sale-1", motorcycle_id: "bike-1", customer_id: "customer-1", seller_id: "seller-1", source: "site", payment_method: "pix", amount_cents: 3000000, confirmed: true, status: "completed", sale_date: "2026-12-18T00:00:00Z", cancellation_reason: null };
+    expect(saleFromRow({ ...base, cost_snapshot_cents: 2200000 }).costSnapshotCents).toBe(2200000);
+    expect(saleFromRow({ ...base, cost_snapshot_cents: null }).costSnapshotCents).toBeNull();
+  });
   it("cria payload de sale como draft e não confirmado", () => {
     expect(saleDraftPayload(sale, "customer-1", "owner-1")).toEqual(expect.objectContaining({
       id: "sale-1", seller_id: "seller-1", created_by: "owner-1", source: "site", payment_method: "pix",

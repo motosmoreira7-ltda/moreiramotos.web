@@ -103,6 +103,13 @@ const paymentMethodToDb: Record<string, "pix" | "cash" | "card" | "financing"> =
 export const salesSourceToDb: Record<string, "site" | "counter"> = { Site: "site", Balcão: "counter" };
 export const salesSourceFromDb: Record<string, "Site" | "Balcão"> = { site: "Site", counter: "Balcão" };
 const saleStatusFromDb: Record<string, Sale["status"]> = { completed: "Concluída", cancelled: "Cancelada" };
+type SaleRow = { id: string; motorcycle_id: string | null; customer_id: string | null; seller_id: string | null; source: string; payment_method: string; amount_cents: number; cost_snapshot_cents: number | null; confirmed: boolean; status: string; sale_date: string; cancellation_reason: string | null; customers?: { full_name?: string | null } | { full_name?: string | null }[] | null; profiles?: { display_name?: string | null } | { display_name?: string | null }[] | null };
+
+export function saleFromRow(row: SaleRow): Sale {
+  const customer = Array.isArray(row.customers) ? row.customers[0] : row.customers;
+  const seller = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+  return { id: row.id, bikeId: row.motorcycle_id ?? "", customer: customer?.full_name ?? "", seller: seller?.display_name ?? "", sellerId: row.seller_id ?? undefined, customerId: row.customer_id ?? undefined, source: salesSourceFromDb[row.source] ?? row.source, method: row.payment_method, amount: Number(row.amount_cents) / 100, costSnapshotCents: row.cost_snapshot_cents === null ? null : Number(row.cost_snapshot_cents), confirmed: Boolean(row.confirmed), status: saleStatusFromDb[row.status] ?? "Concluída", date: String(row.sale_date).slice(0, 10), tradeValue: 0, reason: row.cancellation_reason ?? undefined };
+}
 
 export function saleDraftPayload(sale: Sale, customerId: string, userId: string) {
   const source = salesSourceToDb[sale.source];
@@ -119,13 +126,9 @@ export function salePaymentPayload(saleId: string, sale: Sale, userId: string) {
 }
 
 export async function loadSales(): Promise<Sale[]> {
-  const { data, error } = await requireSupabase().from("sales").select("id, motorcycle_id, customer_id, seller_id, source, payment_method, amount_cents, confirmed, status, sale_date, cancellation_reason, customers(full_name), profiles:seller_id(display_name)").order("sale_date", { ascending: false });
+  const { data, error } = await requireSupabase().from("sales").select("id, motorcycle_id, customer_id, seller_id, source, payment_method, amount_cents, cost_snapshot_cents, confirmed, status, sale_date, cancellation_reason, customers(full_name), profiles:seller_id(display_name)").order("sale_date", { ascending: false });
   if (error) throw error;
-  return (data ?? []).map((row) => {
-    const customer = Array.isArray(row.customers) ? row.customers[0] : row.customers;
-    const seller = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-    return { id: row.id, bikeId: row.motorcycle_id ?? "", customer: customer?.full_name ?? "", seller: seller?.display_name ?? "", sellerId: row.seller_id ?? undefined, customerId: row.customer_id ?? undefined, source: salesSourceFromDb[row.source] ?? row.source, method: row.payment_method, amount: Number(row.amount_cents) / 100, confirmed: Boolean(row.confirmed), status: saleStatusFromDb[row.status] ?? "Concluída", date: String(row.sale_date).slice(0, 10), tradeValue: 0, reason: row.cancellation_reason ?? undefined };
-  });
+  return (data ?? []).map((row) => saleFromRow(row as SaleRow));
 }
 
 export async function persistSale(sale: Sale, userId: string, trade?: Bike) {

@@ -58,7 +58,7 @@ export interface Sale {
   sellerId?: string;
   customerId?: string;
   /** Populated only after the coordinated Supabase snapshot migration. */
-  costSnapshotCents?: number;
+  costSnapshotCents?: number | null;
 }
 export interface Member {
   id: string;
