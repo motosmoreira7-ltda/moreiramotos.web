@@ -160,10 +160,9 @@ export function Home() {
           </div>
         </div>
         <div className="hero-image">
-          <img
-            src="/images/showroom.webp"
-            alt="Motocicleta vermelha e preta em um showroom, imagem ilustrativa"
-          />
+          <video autoPlay muted loop playsInline preload="metadata" poster="/images/moreira-hero-poster.webp" aria-hidden="true">
+            <source src="/videos/moreira-hero.mp4" type="video/mp4" />
+          </video>
         </div>
       </section>
       <form className="quick-search" onSubmit={event=>{event.preventDefault();navigate(`/motos?${new URLSearchParams({busca:search,marca:brand})}`);}}>
