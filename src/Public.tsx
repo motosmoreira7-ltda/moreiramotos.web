@@ -143,20 +143,28 @@ function HeroMedia() {
 
   useEffect(() => {
     const media = frame.current;
-    const hero = media?.closest(".hero");
-    if (!animate || !media || !hero) return;
+    const video = media?.querySelector("video");
+    if (!animate || !media || !video) return;
 
     let pending = 0;
     const update = () => {
       pending = 0;
-      const { height } = hero.getBoundingClientRect();
-      const progress = Math.max(0, Math.min(1, window.scrollY / height));
+      // On phones the media sits below the copy. Finish while the logo is still visible.
+      const range = media.offsetTop + media.offsetHeight * 0.25;
+      const progress = Math.max(0, Math.min(1, window.scrollY / range));
       media.style.setProperty("--hero-progress", String(progress));
+      if (video.readyState < 1 || video.seeking) return;
+
+      // The clip has 49 frames at 24 fps. Seek inside the frame, never to EOF.
+      const time = (Math.round(progress * 48) + 0.5) / 24;
+      if (Math.abs(video.currentTime - time) > 1 / 48) video.currentTime = time;
     };
     const schedule = () => {
       if (!pending) pending = requestAnimationFrame(update);
     };
     const stop = () => {
+      video.removeEventListener("loadedmetadata", schedule);
+      video.removeEventListener("seeked", schedule);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(pending);
@@ -164,11 +172,13 @@ function HeroMedia() {
     };
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return stop();
+      video.addEventListener("loadedmetadata", schedule);
+      video.addEventListener("seeked", schedule);
       window.addEventListener("scroll", schedule, { passive: true });
       window.addEventListener("resize", schedule);
       schedule();
     });
-    observer.observe(hero);
+    observer.observe(media);
     return () => {
       observer.disconnect();
       stop();
@@ -179,7 +189,7 @@ function HeroMedia() {
   return (
     <div className="hero-image" ref={frame} aria-hidden="true">
       {animate && (
-        <video autoPlay muted loop playsInline preload="metadata" poster="/images/moreira-hero-poster.webp">
+        <video muted playsInline preload="auto" poster="/images/moreira-hero-poster.webp">
           <source src="/videos/moreira-hero.mp4" type="video/mp4" />
         </video>
       )}
