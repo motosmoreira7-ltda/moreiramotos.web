@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   NavLink,
@@ -129,6 +129,64 @@ export function PublicLayout() {
     </>
   );
 }
+function HeroMedia() {
+  const frame = useRef<HTMLDivElement>(null);
+  const [animate, setAnimate] = useState(false);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setAnimate(!motion.matches);
+    sync();
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    const media = frame.current;
+    const hero = media?.closest(".hero");
+    if (!animate || !media || !hero) return;
+
+    let pending = 0;
+    const update = () => {
+      pending = 0;
+      const { height } = hero.getBoundingClientRect();
+      const progress = Math.max(0, Math.min(1, window.scrollY / height));
+      media.style.setProperty("--hero-progress", String(progress));
+    };
+    const schedule = () => {
+      if (!pending) pending = requestAnimationFrame(update);
+    };
+    const stop = () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(pending);
+      pending = 0;
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return stop();
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", schedule);
+      schedule();
+    });
+    observer.observe(hero);
+    return () => {
+      observer.disconnect();
+      stop();
+      media.style.removeProperty("--hero-progress");
+    };
+  }, [animate]);
+
+  return (
+    <div className="hero-image" ref={frame} aria-hidden="true">
+      {animate && (
+        <video autoPlay muted loop playsInline preload="metadata" poster="/images/moreira-hero-poster.webp">
+          <source src="/videos/moreira-hero.mp4" type="video/mp4" />
+        </video>
+      )}
+    </div>
+  );
+}
+
 export function Home() {
   const navigate = useNavigate();
   const { state, publicBikes, publicOfferBikes, publicStatus, refreshPublic } = useStore();
@@ -159,11 +217,7 @@ export function Home() {
             </WhatsApp>
           </div>
         </div>
-        <div className="hero-image">
-          <video autoPlay muted loop playsInline preload="metadata" poster="/images/moreira-hero-poster.webp" aria-hidden="true">
-            <source src="/videos/moreira-hero.mp4" type="video/mp4" />
-          </video>
-        </div>
+        <HeroMedia />
       </section>
       <form className="quick-search" onSubmit={event=>{event.preventDefault();navigate(`/motos?${new URLSearchParams({busca:search,marca:brand})}`);}}>
         <div className="search-intro">
