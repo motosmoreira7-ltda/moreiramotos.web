@@ -129,6 +129,23 @@ export function PublicLayout() {
     </>
   );
 }
+// Traced on the unlit frame, relative to its plate crop (310, 40).
+// Start at the bottom centre and follow the rim clockwise.
+const plateRim = `
+  M329 443 H78
+  C61 453 34 442 40 415 L71 317
+  C60 282 65 246 83 218 C109 175 161 149 217 159
+  Q232 160 233 141 Q236 113 267 106
+  C278 79 308 64 336 74 Q341 76 346 72
+  Q358 63 392 62 Q397 62 404 56
+  C432 33 463 74 434 105 L436 130
+  Q438 157 488 147 Q520 140 531 174
+  Q569 175 595 204 C623 216 633 261 603 275
+  Q604 295 597 313 C628 320 635 345 617 377
+  Q621 391 615 403 C636 435 606 456 586 443
+  H329 Z
+`;
+
 function HeroMedia() {
   const frame = useRef<HTMLDivElement>(null);
   const [animate, setAnimate] = useState(false);
@@ -147,11 +164,21 @@ function HeroMedia() {
     if (!animate || !media || !video) return;
 
     let pending = 0;
-    const update = () => {
+    let current: number | undefined;
+    let lastTime = 0;
+    const update = (now: number) => {
       pending = 0;
       // On phones the media sits below the copy. Finish while the logo is still visible.
-      const range = media.offsetTop + media.offsetHeight * 0.25;
-      const progress = Math.max(0, Math.min(1, window.scrollY / range));
+      const range = media.offsetTop + Math.round(media.offsetHeight * 0.25);
+      const target = Math.max(0, Math.min(1, window.scrollY / range));
+      // Smooth wheel steps with a short, frame-rate-independent response.
+      const elapsed = now - lastTime;
+      const weight = 1 - Math.exp(-(elapsed > 100 ? 16 : elapsed) / 18);
+      lastTime = now;
+      current = current === undefined ? target : current + (target - current) * weight;
+      if (Math.abs(target - current) < 0.0001) current = target;
+      else schedule();
+      const progress = current;
       media.style.setProperty("--hero-progress", String(progress));
       if (video.readyState < 1 || video.seeking) return;
 
@@ -167,6 +194,7 @@ function HeroMedia() {
       video.removeEventListener("seeked", schedule);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      current = undefined;
       cancelAnimationFrame(pending);
       pending = 0;
     };
@@ -189,9 +217,26 @@ function HeroMedia() {
   return (
     <div className="hero-image" ref={frame} aria-hidden="true">
       {animate && (
-        <video muted playsInline preload="auto" poster="/images/moreira-hero-poster.webp">
-          <source src="/videos/moreira-hero.mp4" type="video/mp4" />
-        </video>
+        <div className="hero-zoom">
+          <div className="hero-scene">
+            <video muted playsInline preload="auto" poster="/images/moreira-hero-poster.webp">
+              <source src="/videos/moreira-hero.mp4" type="video/mp4" />
+            </video>
+            <svg viewBox="0 0 1280 720" fill="none">
+              {/* Cover the baked-in light but keep the scrubbed floor reflection. */}
+              <image href="/images/moreira-hero-plate.webp" width="1280" height="720" />
+              <defs><path id="hero-rim" d={plateRim} pathLength="1" /></defs>
+              <g transform="translate(310 40)" strokeLinecap="round" strokeLinejoin="round">
+                <use href="#hero-rim" stroke="#ff1414" strokeWidth="28" opacity=".04" />
+                <use href="#hero-rim" stroke="#ff1414" strokeWidth="19" opacity=".07" />
+                <use href="#hero-rim" stroke="#ff1414" strokeWidth="13" opacity=".14" />
+                <use href="#hero-rim" stroke="#ff1919" strokeWidth="8" opacity=".32" />
+                <use href="#hero-rim" stroke="#ff3731" strokeWidth="4.5" />
+                <use href="#hero-rim" stroke="#ffddd1" strokeWidth="2" />
+              </g>
+            </svg>
+          </div>
+        </div>
       )}
     </div>
   );
