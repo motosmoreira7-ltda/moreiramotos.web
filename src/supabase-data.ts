@@ -103,12 +103,52 @@ const paymentMethodToDb: Record<string, "pix" | "cash" | "card" | "financing"> =
 export const salesSourceToDb: Record<string, "site" | "counter"> = { Site: "site", Balcão: "counter" };
 export const salesSourceFromDb: Record<string, "Site" | "Balcão"> = { site: "Site", counter: "Balcão" };
 const saleStatusFromDb: Record<string, Sale["status"]> = { completed: "Concluída", cancelled: "Cancelada" };
-type SaleRow = { id: string; motorcycle_id: string | null; customer_id: string | null; seller_id: string | null; source: string; payment_method: string; amount_cents: number; cost_snapshot_cents: number | null; confirmed: boolean; status: string; sale_date: string; cancellation_reason: string | null; customers?: { full_name?: string | null } | { full_name?: string | null }[] | null; profiles?: { display_name?: string | null } | { display_name?: string | null }[] | null };
+type SaleRow = { trade_ins?: { received_motorcycle_id: string | null; assessed_value_cents: number }[]; id: string; motorcycle_id: string | null; customer_id: string | null; seller_id: string | null; source: string; payment_method: string; amount_cents: number; cost_snapshot_cents: number | null; confirmed: boolean; status: string; sale_date: string; cancellation_reason: string | null; customers?: { full_name?: string | null } | { full_name?: string | null }[] | null; profiles?: { display_name?: string | null } | { display_name?: string | null }[] | null };
 
 export function saleFromRow(row: SaleRow): Sale {
+  const trade = row.trade_ins?.[0];
   const customer = Array.isArray(row.customers) ? row.customers[0] : row.customers;
   const seller = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-  return { id: row.id, bikeId: row.motorcycle_id ?? "", customer: customer?.full_name ?? "", seller: seller?.display_name ?? "", sellerId: row.seller_id ?? undefined, customerId: row.customer_id ?? undefined, source: salesSourceFromDb[row.source] ?? row.source, method: row.payment_method, amount: Number(row.amount_cents) / 100, costSnapshotCents: row.cost_snapshot_cents === null ? null : Number(row.cost_snapshot_cents), confirmed: Boolean(row.confirmed), status: saleStatusFromDb[row.status] ?? "Concluída", date: String(row.sale_date).slice(0, 10), tradeValue: 0, reason: row.cancellation_reason ?? undefined };
+  return { id: row.id, bikeId: row.motorcycle_id ?? "", customer: customer?.full_name ?? "", seller: seller?.display_name ?? "", sellerId: row.seller_id ?? undefined, customerId: row.customer_id ?? undefined, source: salesSourceFromDb[row.source] ?? row.source, method: row.payment_method, amount: Number(row.amount_cents) / 100, costSnapshotCents: row.cost_snapshot_cents === null ? null : Number(row.cost_snapshot_cents), confirmed: Boolean(row.confirmed), status: saleStatusFromDb[row.status] ?? "Concluída", date: String(row.sale_date).slice(0, 10), tradeId: trade?.received_motorcycle_id ?? undefined, tradeValue: Number(trade?.assessed_value_cents ?? 0) / 100, reason: row.cancellation_reason ?? undefined };
+}
+
+export type SaleTrade = Pick<Bike, "brand" | "model" | "year" | "cost" | "price">;
+
+export const saleCents = (value: number) => Math.round(value * 100);
+
+function validMoney(value: number) {
+  const cents = saleCents(value);
+  return Number.isSafeInteger(cents) && cents / 100 === value;
+}
+
+export function tradePayload(sale: Sale, trade: SaleTrade) {
+  if (!sale.confirmed) throw new Error("Confirme o recebimento integral, incluindo a troca.");
+  if (!trade.brand.trim()) throw new Error("Informe a marca da moto recebida.");
+  if (!trade.model.trim()) throw new Error("Informe o modelo da moto recebida.");
+  if (!Number.isInteger(trade.year) || trade.year < 1950 || trade.year > new Date().getFullYear() + 2)
+    throw new Error("Informe um ano válido para a moto recebida.");
+  if (!validMoney(trade.cost) || trade.cost <= 0) throw new Error("Informe um valor atribuído positivo, com até dois decimais.");
+  if (!validMoney(trade.price) || trade.price < 0) throw new Error("Informe um preço futuro igual ou superior a zero, com até dois decimais.");
+  if (!validMoney(sale.amount) || sale.tradeValue !== trade.cost || trade.cost > sale.amount)
+    throw new Error("Confira a composição. A troca não pode ultrapassar o valor da venda.");
+  if (!paymentMethodToDb[sale.method] || sale.method === "Pagamento misto")
+    throw new Error("Selecione uma modalidade financeira válida para a diferença.");
+  return {
+    target_sale_id: sale.id,
+    trade_brand: trade.brand.trim(),
+    trade_model: trade.model.trim(),
+    trade_model_year: trade.year,
+    trade_assessed_value_cents: saleCents(trade.cost),
+    trade_future_asking_price_cents: saleCents(trade.price),
+    trade_notes: null,
+  };
+}
+
+function tradeFailure(message: string) {
+  if (/already.*trade|trade.*(already|exists)|já.*troca/i.test(message)) return "Esta venda já possui uma motocicleta registrada como troca.";
+  if (/unavailable|not available|indisponível|não está disponível/i.test(message)) return "A motocicleta selecionada não está disponível para venda.";
+  if (/payment|amount|composi|pagamento|valor/i.test(message)) return "A composição da venda não corresponde ao valor total.";
+  return "Não foi possível concluir a venda com troca. Confira os dados e tente novamente.";
 }
 
 export function saleDraftPayload(sale: Sale, customerId: string, userId: string) {
@@ -116,38 +156,68 @@ export function saleDraftPayload(sale: Sale, customerId: string, userId: string)
   const method = paymentMethodToDb[sale.method];
   if (!source) throw new Error(`Origem de venda não suportada: ${sale.source}`);
   if (!method) throw new Error(`Modalidade de pagamento não suportada: ${sale.method}`);
-  return { id: sale.id, motorcycle_id: sale.bikeId, customer_id: customerId, seller_id: sale.sellerId ?? userId, source, payment_method: method, amount_cents: Math.round(sale.amount * 100), confirmed: false, status: "draft" as const, created_by: userId };
+  return { id: sale.id, motorcycle_id: sale.bikeId, customer_id: customerId, seller_id: sale.sellerId ?? userId, source, payment_method: method, amount_cents: saleCents(sale.amount), confirmed: false, status: "draft" as const, created_by: userId };
 }
 
 export function salePaymentPayload(saleId: string, sale: Sale, userId: string) {
   const method = paymentMethodToDb[sale.method];
   if (!method) throw new Error(`Modalidade de pagamento não suportada: ${sale.method}`);
-  return { sale_id: saleId, method, amount_cents: Math.round(sale.amount * 100), confirmed: false, created_by: userId };
+  return { sale_id: saleId, method, amount_cents: saleCents(sale.amount) - saleCents(sale.tradeValue), confirmed: false, created_by: userId };
 }
 
 export async function loadSales(): Promise<Sale[]> {
-  const { data, error } = await requireSupabase().from("sales").select("id, motorcycle_id, customer_id, seller_id, source, payment_method, amount_cents, cost_snapshot_cents, confirmed, status, sale_date, cancellation_reason, customers(full_name), profiles:seller_id(display_name)").order("sale_date", { ascending: false });
+  const { data, error } = await requireSupabase().from("sales").select("id, motorcycle_id, customer_id, seller_id, source, payment_method, amount_cents, cost_snapshot_cents, confirmed, status, sale_date, cancellation_reason, customers(full_name), profiles:seller_id(display_name), trade_ins(received_motorcycle_id, assessed_value_cents)").neq("status", "draft").order("sale_date", { ascending: false });
   if (error) throw error;
   return (data ?? []).map((row) => saleFromRow(row as SaleRow));
 }
 
-export async function persistSale(sale: Sale, userId: string, trade?: Bike) {
+export async function persistSale(sale: Sale, userId: string, trade?: SaleTrade) {
+  const args = trade && tradePayload(sale, trade);
   const client = requireSupabase();
-  if (trade) throw new Error("Registro de venda com troca requer a operação transacional do backend e não foi executado.");
-  const existing = await client.from("sales").select("id").eq("id", sale.id).maybeSingle();
+  if (!args && sale.tradeValue) throw new Error("Informe os dados da moto recebida.");
+  const existing = await client.from("sales").select("id, status, confirmed, customer_id").eq("id", sale.id).maybeSingle();
   if (existing.error) throw existing.error;
-  if (existing.data) return sale;
-  const customerResult = await client.from("customers").insert({ full_name: sale.customer, created_by: userId }).select("id").single();
-  if (customerResult.error) throw customerResult.error;
-  const customerId = String(customerResult.data.id);
-  const saleResult = await client.from("sales").insert(saleDraftPayload(sale, customerId, userId)).select("id").single();
-  if (saleResult.error) throw saleResult.error;
-  const paymentResult = await client.from("sale_payments").insert(salePaymentPayload(saleResult.data.id, sale, userId)).select("id").single();
-  if (paymentResult.error) throw paymentResult.error;
-  const { data: confirmedSale, error: confirmError } = await client.rpc("confirm_sale", { target_sale_id: saleResult.data.id });
-  if (confirmError) throw confirmError;
-  if (!confirmedSale) throw new Error("A venda não foi confirmada pelo servidor.");
-  return { ...sale, id: String(saleResult.data.id), customerId, confirmed: true, status: "Concluída" as const };
+  if (existing.data && !args) return sale;
+
+  let customerId = existing.data?.customer_id;
+  if (!existing.data) {
+    const customer = await client.from("customers").insert({ full_name: sale.customer, created_by: userId }).select("id").single();
+    if (customer.error) throw customer.error;
+    customerId = String(customer.data.id);
+    const draft = await client.from("sales").insert(saleDraftPayload(sale, customerId, userId)).select("id").single();
+    if (draft.error) throw draft.error;
+  } else if (existing.data.status === "completed" && existing.data.confirmed) {
+    return { ...sale, customerId };
+  } else if (existing.data.status !== "draft") {
+    throw new Error("Esta venda não está mais disponível para confirmação.");
+  }
+
+  // Retry the same draft after an RPC failure without inserting a second payment.
+  const payment = salePaymentPayload(sale.id, sale, userId);
+  const previous = existing.data
+    ? await client.from("sale_payments").select("amount_cents, method").eq("sale_id", sale.id)
+    : null;
+  if (previous?.error) throw previous.error;
+  const saved = previous?.data ?? [];
+  if (saved.length) {
+    if (saved.length !== 1 || Number(saved[0].amount_cents) !== payment.amount_cents || saved[0].method !== payment.method)
+      throw new Error("O pagamento do rascunho não corresponde à composição da venda.");
+  } else if (payment.amount_cents > 0) {
+    const result = await client.from("sale_payments").insert(payment).select("id").single();
+    if (result.error) throw result.error;
+  }
+
+  const { data, error } = args
+    ? await client.rpc("confirm_sale_with_trade_in", args)
+    : await client.rpc("confirm_sale", { target_sale_id: sale.id });
+  if (error) {
+    if (!args) throw error;
+    console.error("confirm_sale_with_trade_in", error.code, error.message);
+    throw new Error(tradeFailure(error.message));
+  }
+  if (!data || (args && (data.id !== sale.id || data.status !== "completed" || data.confirmed !== true)))
+    throw new Error("A venda não foi confirmada pelo servidor.");
+  return { ...sale, customerId, confirmed: true, status: "Concluída" as const };
 }
 
 export async function confirmPersistedSale(saleId: string) {

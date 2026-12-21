@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -30,7 +30,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useStore } from "./store";
 import { useAuth } from "./auth";
-import { confirmPersistedSale, createMotorcycle, loadInventory, loadSalesProfiles, optimizeExistingMotorcycleImages, persistSale, removeMotorcycleImages, reversePersistedSale, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
+import { confirmPersistedSale, createMotorcycle, loadInventory, loadSalesProfiles, optimizeExistingMotorcycleImages, persistSale, saleCents, removeMotorcycleImages, reversePersistedSale, updateMotorcycle, uploadMotorcycleImages } from "./supabase-data";
 import { MotorcycleSearchSelect } from "./MotorcycleSearchSelect";
 import { Badge, Brand, Empty, PageTitle } from "./ui";
 import { emptyBike } from "./demo";
@@ -867,6 +867,20 @@ export function Sales() {
   const { user } = useAuth();
   const [create, setCreate] = useState(false);
   const [trade, setTrade] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [assessment, setAssessment] = useState("");
+  const draft = useRef<{ key: string; id: string } | null>(null);
+  const difference = saleCents(Number(amount)) - saleCents(Number(assessment));
+  function closeSale() {
+    setCreate(false);
+    setTrade(false);
+    setSaleBikeId("");
+    setSaleSellerId("");
+    setAmount("");
+    setAssessment("");
+    draft.current = null;
+  }
   const [cancel, setCancel] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [saleBikeId, setSaleBikeId] = useState("");
@@ -889,21 +903,14 @@ export function Sales() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    const incoming: BikeType | undefined = trade
-      ? {
-          ...emptyBike,
-          id: uid(),
-          brand: String(data.get("tradeBrand")),
-          model: String(data.get("tradeModel")),
-          year: Number(data.get("tradeYear")),
-          manufacture: Number(data.get("tradeYear")),
-          cost: Number(data.get("tradeValue")),
-          price: Number(data.get("tradePrice")),
-          status: "Indisponível",
-          description:
-            "Recebida em troca. Completar inspeção e cadastro antes da publicação.",
-        }
-      : undefined;
+    if (saving) return;
+    const incoming = trade ? {
+      brand: String(data.get("tradeBrand") ?? ""),
+      model: String(data.get("tradeModel") ?? ""),
+      year: Number(data.get("tradeYear")),
+      cost: Number(data.get("tradeValue")),
+      price: Number(data.get("tradePrice")),
+    } : undefined;
     const sale: Sale = {
       id: uid(),
       bikeId: saleBikeId,
@@ -916,20 +923,25 @@ export function Sales() {
       confirmed: data.get("confirmed") === "on",
       status: "Concluída",
       date: today(),
-      tradeId: incoming?.id,
       tradeValue: incoming?.cost || 0,
     };
     try {
       if (!user?.id) throw new Error("Sessão comercial não disponível.");
+      if (incoming) {
+        // Only changes to persisted draft/payment fields require a new draft.
+        const key = JSON.stringify([user.id, sale.bikeId, sale.customer, sale.sellerId, sale.source, sale.method, sale.amount, sale.tradeValue]);
+        if (draft.current?.key === key) sale.id = draft.current.id;
+        else draft.current = { key, id: sale.id };
+      }
+      setSaving(true);
       await persistSale(sale, user.id, incoming);
       await refreshAdminInventory();
       notify("Venda registrada e confirmada.");
-      setCreate(false);
-      setTrade(false);
-      setSaleBikeId("");
-      setSaleSellerId("");
+      closeSale();
     } catch (e) {
-      notify((e as Error).message);
+      notify(e instanceof Error ? e.message : "Não foi possível registrar a venda. Confira os dados e tente novamente.");
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -978,6 +990,8 @@ export function Sales() {
               Valor final negociado (R$)
               <input
                 name="amount"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
                 required
                 type="number"
                 min="0.01"
@@ -987,7 +1001,7 @@ export function Sales() {
             <label>
               Modalidade
               <select name="method">
-                {methods.map((m) => (
+                {methods.filter((method) => !trade || method !== "Pagamento misto").map((m) => (
                   <option key={m}>{m}</option>
                 ))}
               </select>
@@ -998,7 +1012,7 @@ export function Sales() {
             <input
               type="checkbox"
               checked={trade}
-              onChange={(e) => setTrade(e.target.checked)}
+              onChange={(e) => { setTrade(e.target.checked); setAssessment(""); }}
             />{" "}
             Receber uma moto como parte do pagamento
           </label>
@@ -1018,12 +1032,13 @@ export function Sales() {
                     <input
                       required
                       name={name}
+                      onChange={name === "tradeValue" ? (event) => setAssessment(event.target.value) : undefined}
                       type={type}
                       min={
                         name === "tradeYear"
                           ? 1950
                           : type === "number"
-                            ? 0.01
+                            ? name === "tradePrice" ? 0 : 0.01
                             : undefined
                       }
                       max={
@@ -1031,35 +1046,37 @@ export function Sales() {
                           ? new Date().getFullYear() + 2
                           : undefined
                       }
-                      step={type === "number" ? "any" : undefined}
+                      step={name === "tradeYear" ? 1 : type === "number" ? 0.01 : undefined}
                     />
                   </label>
                 ))}
               </div>
+              <p aria-live="polite">
+                {difference < 0 ? "A troca não pode ultrapassar o valor da venda." :
+                  <strong>Diferença financeira: {amount && assessment ? money(difference / 100) : "—"}</strong>}
+              </p>
               <p className="caption">
-                A unidade recebida entra como indisponível até completar o
-                cadastro. A diferença financeira é o valor final menos o valor
-                atribuído à troca.
+                A moto recebida entra como indisponível. O preço futuro não compõe o pagamento.
               </p>
             </fieldset>
           )}
-          {role === "owner" && (
+          {(role === "owner" || trade) && (
             <label className="checkbox">
-              <input type="checkbox" name="confirmed" /> Confirmar recebimento
+              <input type="checkbox" name="confirmed" required={trade} /> Confirmar recebimento
               integral (incluindo troca, se houver)
             </label>
           )}
           <p className="caption">
-            O faturamento inclui o valor total somente após confirmação
-            integral. Vendedores registram vendas pendentes de confirmação pelo
-            gestor.
+            {trade ? "Confirme que recebeu a moto e a diferença financeira antes de concluir a venda."
+              : "O faturamento inclui o valor total somente após confirmação integral. Vendedores registram vendas pendentes de confirmação pelo gestor."}
           </p>
           <div className="actions">
-            <button className="button" disabled={!saleBikeId || profilesLoading || (role === "seller" && !loggedProfile)}>Registrar venda na revisão</button>
+            <button className="button" disabled={saving || !saleBikeId || profilesLoading || (role === "seller" && !loggedProfile)}>{saving ? "Registrando…" : "Registrar venda na revisão"}</button>
             <button
               type="button"
               className="button outline"
-              onClick={() => { setCreate(false); setSaleBikeId(""); }}
+              disabled={saving}
+              onClick={closeSale}
             >
               Cancelar
             </button>
