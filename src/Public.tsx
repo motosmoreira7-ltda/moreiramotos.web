@@ -252,14 +252,13 @@ export function Home() {
     <>
       <section className="hero">
         <div className="hero-content">
-          <p className="hero-kicker">Desde 1990.</p>
           <h1>
             Referência em qualidade
             <br />
             <em>e compromisso!</em>
           </h1>
           <p>
-            Tradição e confiança sobre duas rodas.
+            Tradição e confiança desde 1990.
             <br /> A Moreira Motos continua ao seu lado, sempre.
           </p>
           <div className="actions">
