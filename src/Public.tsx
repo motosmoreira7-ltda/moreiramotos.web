@@ -252,16 +252,16 @@ export function Home() {
     <>
       <section className="hero">
         <div className="hero-content">
+          <p className="hero-kicker">Desde 1990.</p>
+          <span className="hero-accent" aria-hidden="true" />
           <h1>
-            A próxima história.
-            <br />A próxima estrada.
+            Referência em qualidade
             <br />
-            <em>A sua próxima moto.</em>
+            <em>e compromisso!</em>
           </h1>
           <p>
-            Encontre a moto que combina com o seu momento.
-            <br className="desktop-only" /> A Moreira Motos acompanha você nessa
-            escolha.
+            Tradição e confiança sobre duas rodas.
+            <br /> A Moreira Motos continua ao seu lado, sempre.
           </p>
           <div className="actions">
             <Link to="/motos" className="button">
