@@ -253,7 +253,6 @@ export function Home() {
       <section className="hero">
         <div className="hero-content">
           <p className="hero-kicker">Desde 1990.</p>
-          <span className="hero-accent" aria-hidden="true" />
           <h1>
             Referência em qualidade
             <br />
