@@ -288,9 +288,7 @@ textarea {
   pointer-events: auto;
 }
 .hero-kicker {
-  position: relative;
-  top: 25px;
-  margin: 0 0 6px;
+  margin: 0 0 24px;
   color: #fff;
   font-size: clamp(24px, 2.1vw, 34px);
   font-weight: 700;
